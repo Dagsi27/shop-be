@@ -1,6 +1,6 @@
 # Executables (local)
 DOCKER = docker-compose -f ./.docker/local/docker-compose.yml --env-file ./.env.local
-EXEC = @$(DOCKER) exec -ti ds-app
+EXEC = @$(DOCKER) exec -ti sb-app
 
 ## —— Docker 🐳 ————————————————————————————————————————————————————————————————
 build: ## Builds the Docker images
@@ -14,6 +14,12 @@ down: ## Stop the docker hub
 
 cli: ## Run Container (Go inside)
 	@$(EXEC) bash
+
+test-migration: ## migration with factory
+	@echo "Running migrations..."
+	@$(EXEC) php bin/console doctrine:migrations:migrate
+	@echo "Loading fixtures..."
+	@$(EXEC) php bin/console doctrine:fixtures:load
 
 setup-win: ## It's for first running in Windows
 	IF NOT EXIST ".env.local" COPY ".env.local.example" ".env.local"

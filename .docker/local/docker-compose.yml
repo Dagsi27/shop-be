@@ -1,24 +1,24 @@
 version: "3.8"
 services:
     # mysql Database container
-    ds-mysql:
+    sb-mysql:
         image: mysql:8.0.34
         container_name: ds-mysql
         ports:
-            - ${MYSQL_PORT}:3306
+            - ${MYSQL_PORT}:3316
         environment:
             - MYSQL_DATABASE=${MYSQL_DATABASE}
             - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
         volumes:
             - ds-mysql:/var/lib/mysql
     # phpmyadmin container
-    ds-adminer:    
+    sb-adminer:
         image: adminer
         container_name: ds-adminer
         ports:      
             - "${ADMINER_PORT}:8080"
     # Symfony apache project container
-    ds-app:
+    sb-app:
         build: ./php
         container_name: ds-app
         restart: unless-stopped
@@ -27,7 +27,7 @@ services:
         working_dir: /var/www/
         volumes: 
             - ../../:/var/www
-    ds-web:
+    sb-web:
         image: nginx:latest
         container_name: ds-web
         restart: unless-stopped
