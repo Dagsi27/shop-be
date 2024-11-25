@@ -1,6 +1,6 @@
 # Executables (local)
-DOCKER = docker-compose -f ./.docker/local/docker-compose.yml --env-file ./.env.local
-EXEC = @$(DOCKER) exec -ti sb-app
+DOCKER = docker-compose -f .docker/local/docker-compose.yml --env-file ./.env.local
+EXEC = $(DOCKER) exec sb-app
 
 ## —— Docker 🐳 ————————————————————————————————————————————————————————————————
 build: ## Builds the Docker images
@@ -14,6 +14,9 @@ down: ## Stop the docker hub
 
 cli: ## Run Container (Go inside)
 	@$(EXEC) bash
+
+ps: ## Run Container (Go inside)
+	@$(DOCKER) ps
 
 test-migration: ## migration with factory
 	@echo "Running migrations..."
@@ -34,3 +37,12 @@ setup-linux: ## It's for first running in Linux
 	@$(DOCKER) build --no-cache
 	@$(EXEC) composer install --no-interaction --prefer-dist --no-progress
 	@$(DOCKER) up -d
+
+migrate: ## execute migrations
+	@$(EXEC) php bin/console doctrine:migrations:migrate
+
+factory: ## Run factory
+	@$(EXEC) php bin/console doctrine:fixtures:load
+
+generate-migration: ## Generate migration
+	@$(EXEC) php bin/console doctrine:migrations:diff

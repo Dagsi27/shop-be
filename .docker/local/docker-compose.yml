@@ -3,24 +3,24 @@ services:
     # mysql Database container
     sb-mysql:
         image: mysql:8.0.34
-        container_name: ds-mysql
+        container_name: sb-mysql
         ports:
             - ${MYSQL_PORT}:3316
         environment:
             - MYSQL_DATABASE=${MYSQL_DATABASE}
             - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
         volumes:
-            - ds-mysql:/var/lib/mysql
+            - sb-mysql:/var/lib/mysql
     # phpmyadmin container
     sb-adminer:
         image: adminer
-        container_name: ds-adminer
+        container_name: sb-adminer
         ports:      
             - "${ADMINER_PORT}:8080"
     # Symfony apache project container
     sb-app:
         build: ./php
-        container_name: ds-app
+        container_name: sb-app
         restart: unless-stopped
         env_file:
             - ../../.env.local
@@ -29,7 +29,7 @@ services:
             - ../../:/var/www
     sb-web:
         image: nginx:latest
-        container_name: ds-web
+        container_name: sb-web
         restart: unless-stopped
         ports: 
             - ${NGINX_PORT}:80
@@ -40,5 +40,5 @@ services:
             - TZ=${TIME_ZONE}
     
 volumes:
-    ds-mysql:
+    sb-mysql:
         driver: local
