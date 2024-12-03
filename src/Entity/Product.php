@@ -2,35 +2,62 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\Timestamp;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
+use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Validator\Constraints as Assert;
+use App\Validator\Constraints\Products as Constraints;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Product
 {
+    use Timestamp;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['product_default'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: "Name cannot be blank.")]
+    #[Assert\Length(max: 255, maxMessage: "Name cannot exceed 255 characters.")]
+    #[Groups(['product_default'])]
     private ?string $name = null;
 
     #[ORM\Column]
+    #[Assert\NotBlank(message: "Price cannot be blank.")]
+    #[Assert\Positive(message: "Price must be a positive number.")]
+    #[Groups(['product_default'])]
     private ?float $price = null;
 
+    #[ORM\Column(nullable: true)]
+    #[Assert\Range(min: 0, max: 100, notInRangeMessage: "Discount must be between 0% and 100%")]
+    #[Groups(['product_default'])]
+    private ?int $discount = null;
+
+    #[ORM\Column(type: "integer")]
+    #[Assert\NotBlank(message: "Quantity cannot be blank.")]
+    #[Assert\PositiveOrZero(message: "Quantity must be a positive number or zero.")]
+    #[Groups(['product_default'])]
+    private ?int $quantity = 0;
+
+    #[ORM\Column(type: "integer")]
+    #[Assert\NotBlank(message: "Sold quantity cannot be blank.")]
+    #[Assert\PositiveOrZero(message: "Sold quantity must be a positive number or zero.")]
+    #[Groups(['product_default'])]
+    #[Constraints\SoldQuantityNotExceedingQuantity]  // Apply custom constraint
+    private ?int $soldQuantity = 0;
+
+    #[Assert\Valid]
     #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(nullable: true)]
+    #[SerializedName("category")]
+    #[Groups(['product_default'])]
     private ?Category $category = null;
-
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $createdAt = null;
-
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $updatedAt = null;
-
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $deletedAt = null;
 
     public function getId(): ?int
     {
@@ -73,38 +100,38 @@ class Product
         return $this;
     }
 
-    public function getCreatedAt(): ?\DateTimeImmutable
+    public function getDiscount(): ?int
     {
-        return $this->createdAt;
+        return $this->discount;
     }
 
-    public function setCreatedAt(?\DateTimeImmutable $createdAt): static
+    public function setDiscount(?int $discount): static
     {
-        $this->createdAt = $createdAt;
+        $this->discount = $discount;
 
         return $this;
     }
 
-    public function getUpdatedAt(): ?\DateTimeImmutable
+    public function getQuantity(): ?int
     {
-        return $this->updatedAt;
+        return $this->quantity;
     }
 
-    public function setUpdatedAt(?\DateTimeImmutable $updatedAt): static
+    public function setQuantity(?int $quantity): static
     {
-        $this->updatedAt = $updatedAt;
+        $this->quantity = $quantity;
 
         return $this;
     }
 
-    public function getDeletedAt(): ?\DateTimeImmutable
+    public function getSoldQuantity(): ?int
     {
-        return $this->deletedAt;
+        return $this->soldQuantity;
     }
 
-    public function setDeletedAt(?\DateTimeImmutable $deletedAt): static
+    public function setSoldQuantity(?int $soldQuantity): static
     {
-        $this->deletedAt = $deletedAt;
+        $this->soldQuantity = $soldQuantity;
 
         return $this;
     }
