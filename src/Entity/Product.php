@@ -52,6 +52,12 @@ class Product
     #[Constraints\SoldQuantityNotExceedingQuantity]  // Apply custom constraint
     private ?int $soldQuantity = 0;
 
+    #[ORM\Column(type: "text", nullable: true)]
+    #[Assert\NotBlank(message: "Description cannot be blank.", groups: ['create'])]
+    #[Assert\Length(max: 65535, maxMessage: "Description cannot exceed 65535 characters.")]
+    #[Groups(['product_default'])]
+    private ?string $description = null;
+
     #[Assert\Valid]
     #[ORM\ManyToOne(targetEntity: Category::class)]
     #[ORM\JoinColumn(nullable: true)]
@@ -132,6 +138,18 @@ class Product
     public function setSoldQuantity(?int $soldQuantity): static
     {
         $this->soldQuantity = $soldQuantity;
+
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
 
         return $this;
     }

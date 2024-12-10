@@ -31,7 +31,6 @@ class ProductController extends AbstractController
             'page' => $page,
             'limit' => $limit,
         ], 200);
-
     }
 
     #[Route('/products/{id}', name: 'product_show', methods: ['GET'])]

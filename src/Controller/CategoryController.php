@@ -31,8 +31,8 @@ class CategoryController extends AbstractController
             'page' => $page,
             'limit' => $limit,
         ], 200);
-
     }
+
     #[Route('/categories/{id}', name: 'category_show', methods: ['GET'])]
     public function show(int $id, CategoryRepository $categoryRepository, SerializerInterface $serializer): Response
     {
@@ -52,19 +52,27 @@ class CategoryController extends AbstractController
         int $id,
         CategoryRepository $categoryRepository,
         ProductRepository $productRepository,
-        SerializerInterface $serializer): Response
-    {
+        SerializerInterface $serializer,
+        Request $request
+    ): Response {
+        $page = (int) $request->query->get('page', 1);
+        $limit = (int) $request->query->get('limit', 10);
+
         $category = $categoryRepository->findOneActiveById($id);
 
         if (!$category) {
             throw new NotFoundHttpException('Category not found');
         }
 
-        $products = $productRepository->findBy(['category' => $category]);
+        $conditions = ['category' => $category->getId()];
+        $result = $productRepository->findPaginated($page, $limit, 'p', $conditions);
 
-        $data = $serializer->serialize($products, 'json', ['groups' => ['product_default']]);
-
-        return new JsonResponse($data, 200, [], true);
+        return new JsonResponse([
+            'data' => json_decode($serializer->serialize($result['data'], 'json', ['groups' => ['product_default']])),
+            'totalCount' => $result['totalCount'],
+            'page' => $page,
+            'limit' => $limit,
+        ], 200);
     }
 
     #[Route('/categories', name: 'category_create', methods: ['POST'])]
