@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Category;
 use App\Repository\CategoryRepository;
+use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -46,6 +47,26 @@ class CategoryController extends AbstractController
         return new JsonResponse($data, 200, [], true);
     }
 
+    #[Route('/categories/{id}/products', name: 'category_products', methods: ['GET'])]
+    public function getProductsByCategory(
+        int $id,
+        CategoryRepository $categoryRepository,
+        ProductRepository $productRepository,
+        SerializerInterface $serializer): Response
+    {
+        $category = $categoryRepository->findOneActiveById($id);
+
+        if (!$category) {
+            throw new NotFoundHttpException('Category not found');
+        }
+
+        $products = $productRepository->findBy(['category' => $category]);
+
+        $data = $serializer->serialize($products, 'json', ['groups' => ['product_default']]);
+
+        return new JsonResponse($data, 200, [], true);
+    }
+
     #[Route('/categories', name: 'category_create', methods: ['POST'])]
     public function create(
         Request $request,
@@ -72,6 +93,42 @@ class CategoryController extends AbstractController
             [],
             true
         );
+    }
+
+    #[Route('/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
+    public function addProductsToCategory(
+        int $id,
+        Request $request,
+        CategoryRepository $categoryRepository,
+        ProductRepository $productRepository,
+        EntityManagerInterface $entityManager
+    ): JsonResponse {
+        $category = $categoryRepository->find($id);
+
+        if (!$category) {
+            throw new NotFoundHttpException('Category not found');
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!isset($data['products']) || !is_array($data['products'])) {
+            return new JsonResponse(['error' => 'Invalid input. Expected an array of product IDs.'], 400);
+        }
+
+        $productIds = $data['products'];
+        $products = $productRepository->findBy(['id' => $productIds]);
+
+        if (count($products) !== count($productIds)) {
+            return new JsonResponse(['error' => 'Some products not found.'], 404);
+        }
+
+        foreach ($products as $product) {
+            $product->setCategory($category);
+        }
+
+        $entityManager->flush();
+
+        return new JsonResponse(['message' => 'Products successfully associated with category.'], 200);
     }
 
     #[Route('/categories/{id}', name: 'category_update', methods: ['PUT'])]
