@@ -65,6 +65,10 @@ class Product
     #[Groups(['product_default'])]
     private ?Category $category = null;
 
+    #[ORM\Column(nullable: true)]
+    #[Groups(['product_default'])]
+    private ?array $about = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -150,6 +154,18 @@ class Product
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getAbout(): ?array
+    {
+        return $this->about;
+    }
+
+    public function setAbout(?array $about): static
+    {
+        $this->about = $about;
 
         return $this;
     }
