@@ -1,40 +1,38 @@
 <?php
-
 namespace App\Controller;
 
 use App\Entity\Category;
 use App\Entity\Product;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\JsonResponse;
+use FOS\RestBundle\Controller\AbstractFOSRestController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-class ProductController extends AbstractController
+class ProductController extends AbstractFOSRestController
 {
     #[Route('/products', name: 'products_list', methods: ['GET'])]
-    public function list(ProductRepository $productRepository, SerializerInterface $serializer, Request $request): Response
+    public function list(ProductRepository $productRepository, Request $request): Response
     {
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
 
         $result = $productRepository->findPaginated($page, $limit);
 
-        return new JsonResponse([
-            'data' => json_decode($serializer->serialize($result['data'], 'json', ['groups' => ['product_default']])),
+        return $this->handleView($this->view([
+            'data' => $result['data'],
             'totalCount' => $result['totalCount'],
             'page' => $page,
-            'limit' => $limit,
-        ], 200);
+            'limit' => $limit
+        ], Response::HTTP_OK));
     }
 
     #[Route('/products/{id}', name: 'product_show', methods: ['GET'])]
-    public function show(int $id, ProductRepository $productRepository, SerializerInterface $serializer): Response
+    public function show(int $id, ProductRepository $productRepository): Response
     {
         $product = $productRepository->findOneActiveById($id);
 
@@ -42,9 +40,7 @@ class ProductController extends AbstractController
             throw new NotFoundHttpException('Product not found');
         }
 
-        $data = $serializer->serialize($product, 'json', ['groups' => ['product_default']]);
-
-        return new JsonResponse($data, 200, [], true);
+        return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
     #[Route('/products', name: 'product_create', methods: ['POST'])]
@@ -54,35 +50,30 @@ class ProductController extends AbstractController
         SerializerInterface $serializer,
         ValidatorInterface $validator
     ): Response {
-        $data = $request->getContent();
+        $data = $request->request->all();
 
-        $product = $serializer->deserialize($data, Product::class, 'json', ['groups' => ['product_default']]);
+        $product = $serializer->deserialize(json_encode($data), Product::class, 'json', ['groups' => ['product_default']]);
 
-        $categoryId = json_decode($data, true)['category'];
+        $categoryId = $data['category'] ?? null;
 
         if ($categoryId) {
             $category = $entityManager->getRepository(Category::class)->find($categoryId);
             if ($category) {
                 $product->setCategory($category);
             } else {
-                return new JsonResponse(['error' => 'Category not found'], 400);
+                return $this->handleView($this->view(['error' => 'Category not found'], Response::HTTP_BAD_REQUEST));
             }
         }
 
         $errors = $validator->validate($product);
         if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, 'json'), 400, [], true);
+            return $this->handleView($this->view($errors, Response::HTTP_BAD_REQUEST));
         }
 
         $entityManager->persist($product);
         $entityManager->flush();
 
-        return new JsonResponse(
-            $serializer->serialize($product, 'json', ['groups' => ['product_default']]),
-            201,
-            [],
-            true
-        );
+        return $this->handleView($this->view($product, Response::HTTP_CREATED));
     }
 
     #[Route('/products/{id}', name: 'product_update', methods: ['PUT'])]
@@ -104,17 +95,12 @@ class ProductController extends AbstractController
 
         $errors = $validator->validate($product);
         if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, 'json'), 400, [], true);
+            return $this->handleView($this->view($errors, Response::HTTP_BAD_REQUEST));
         }
 
         $entityManager->flush();
 
-        return new JsonResponse(
-            $serializer->serialize($product, 'json', ['groups' => ['product_default']]),
-            200,
-            [],
-            true
-        );
+        return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
     #[Route('/products/{id}', name: 'product_delete', methods: ['DELETE'])]
@@ -130,7 +116,7 @@ class ProductController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(null, 204); // No content, as the product is marked as deleted
+        return $this->handleView($this->view(null, Response::HTTP_NO_CONTENT)); // No content, as the product is marked as deleted
     }
 
     #[Route('/products/{id}/restore', name: 'product_restore', methods: ['POST'])]
@@ -146,23 +132,6 @@ class ProductController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(null, 204);
+        return $this->handleView($this->view(null, Response::HTTP_NO_CONTENT));
     }
-
-    /**
-     * HARD DELETE
-    #[Route('/products/{id}', name: 'product_delete', methods: ['DELETE'])]
-    public function delete(int $id, EntityManagerInterface $entityManager): Response
-    {
-        $product = $entityManager->getRepository(Product::class)->find($id);
-
-        if (!$product) {
-            throw new NotFoundHttpException('Product not found');
-        }
-
-        $entityManager->remove($product);
-        $entityManager->flush();
-
-        return new JsonResponse(null, 204);
-    }*/
 }

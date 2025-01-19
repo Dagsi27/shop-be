@@ -6,7 +6,8 @@ use App\Entity\Category;
 use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use FOS\RestBundle\Controller\AbstractFOSRestController;
+use FOS\RestBundle\View\View;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,22 +16,22 @@ use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-class CategoryController extends AbstractController
+class CategoryController extends AbstractFOSRestController
 {
     #[Route('/categories', name: 'categories_list', methods: ['GET'])]
-    public function list(CategoryRepository $categoryRepository, SerializerInterface $serializer, Request $request): Response
+    public function list(ProductRepository $productRepository, Request $request): Response
     {
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
 
-        $result = $categoryRepository->findPaginated($page, $limit);
+        $result = $productRepository->findPaginated($page, $limit);
 
-        return new JsonResponse([
-            'data' => json_decode($serializer->serialize($result['data'], 'json', ['groups' => ['category_default']])),
+        return $this->handleView(View::create([
+            'data' => $result['data'],
             'totalCount' => $result['totalCount'],
             'page' => $page,
             'limit' => $limit,
-        ], 200);
+        ], Response::HTTP_OK));
     }
 
     #[Route('/categories/{id}', name: 'category_show', methods: ['GET'])]
@@ -44,7 +45,7 @@ class CategoryController extends AbstractController
 
         $data = $serializer->serialize($category, 'json', ['groups' => ['category_default']]);
 
-        return new JsonResponse($data, 200, [], true);
+        return $this->handleView(View::create($data, Response::HTTP_OK));
     }
 
     #[Route('/categories/{id}/products', name: 'category_products', methods: ['GET'])]
@@ -67,12 +68,12 @@ class CategoryController extends AbstractController
         $conditions = ['category' => $category->getId()];
         $result = $productRepository->findPaginated($page, $limit, 'p', $conditions);
 
-        return new JsonResponse([
+        return $this->handleView(View::create([
             'data' => json_decode($serializer->serialize($result['data'], 'json', ['groups' => ['product_default']])),
             'totalCount' => $result['totalCount'],
             'page' => $page,
             'limit' => $limit,
-        ], 200);
+        ], Response::HTTP_OK));
     }
 
     #[Route('/categories', name: 'category_create', methods: ['POST'])]
@@ -95,12 +96,10 @@ class CategoryController extends AbstractController
         $entityManager->persist($category);
         $entityManager->flush();
 
-        return new JsonResponse(
+        return $this->handleView(View::create(
             $serializer->serialize($category, 'json', ['groups' => ['category_default']]),
-            201,
-            [],
-            true
-        );
+            Response::HTTP_CREATED
+        ));
     }
 
     #[Route('/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
@@ -110,7 +109,7 @@ class CategoryController extends AbstractController
         CategoryRepository $categoryRepository,
         ProductRepository $productRepository,
         EntityManagerInterface $entityManager
-    ): JsonResponse {
+    ): Response {
         $category = $categoryRepository->find($id);
 
         if (!$category) {
@@ -136,7 +135,9 @@ class CategoryController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(['message' => 'Products successfully associated with category.'], 200);
+        return $this->handleView(View::create([
+            'message' => 'Products successfully associated with category.'
+        ], Response::HTTP_OK));
     }
 
     #[Route('/categories/{id}', name: 'category_update', methods: ['PUT'])]
@@ -163,12 +164,10 @@ class CategoryController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(
+        return $this->handleView(View::create(
             $serializer->serialize($category, 'json', ['groups' => ['category_default']]),
-            200,
-            [],
-            true
-        );
+            Response::HTTP_OK
+        ));
     }
 
     #[Route('/categories/{id}', name: 'category_delete', methods: ['DELETE'])]
@@ -184,7 +183,7 @@ class CategoryController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(null, 204); // No content, as the category is marked as deleted
+        return $this->handleView(View::create(null, Response::HTTP_NO_CONTENT));
     }
 
     #[Route('/categories/{id}/restore', name: 'category_restore', methods: ['POST'])]
@@ -200,6 +199,6 @@ class CategoryController extends AbstractController
 
         $entityManager->flush();
 
-        return new JsonResponse(null, 204);
+        return $this->handleView(View::create(null, Response::HTTP_NO_CONTENT));
     }
 }
