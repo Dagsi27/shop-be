@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Entity\Traits\Timestamp;
 use App\Repository\ProductRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Serializer\Annotation\SerializedName;
@@ -68,6 +69,9 @@ class Product
     #[ORM\Column(nullable: true)]
     #[Groups(['product_default'])]
     private ?array $about = null;
+
+    #[ORM\Column(type: Types::BLOB, nullable: true)]
+    private $image = null;
 
     public function getId(): ?int
     {
@@ -166,6 +170,18 @@ class Product
     public function setAbout(?array $about): static
     {
         $this->about = $about;
+
+        return $this;
+    }
+
+    public function getImage()
+    {
+        return $this->image;
+    }
+
+    public function setImage($image): static
+    {
+        $this->image = $image;
 
         return $this;
     }

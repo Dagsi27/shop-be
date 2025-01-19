@@ -3,6 +3,7 @@ namespace App\Controller;
 
 use App\Entity\Category;
 use App\Entity\Product;
+use App\Form\ProductType;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
@@ -47,33 +48,39 @@ class ProductController extends AbstractFOSRestController
     public function create(
         Request $request,
         EntityManagerInterface $entityManager,
-        SerializerInterface $serializer,
-        ValidatorInterface $validator
+        ValidatorInterface $validator,
+        SerializerInterface $serializer
     ): Response {
-        $data = $request->request->all();
+        $product = new Product();
+        $form = $this->createForm(ProductType::class, $product);
+        $form->handleRequest($request);
 
-        $product = $serializer->deserialize(json_encode($data), Product::class, 'json', ['groups' => ['product_default']]);
-
-        $categoryId = $data['category'] ?? null;
-
-        if ($categoryId) {
-            $category = $entityManager->getRepository(Category::class)->find($categoryId);
-            if ($category) {
-                $product->setCategory($category);
-            } else {
-                return $this->handleView($this->view(['error' => 'Category not found'], Response::HTTP_BAD_REQUEST));
+        if ($form->isSubmitted() && $form->isValid()) {
+            $imageFile = $form->get('image')->getData();
+            if ($imageFile) {
+                $product->setImage(file_get_contents($imageFile->getPathname()));
             }
+
+            $errors = $validator->validate($product);
+            if (count($errors) > 0) {
+                return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
+            }
+
+            $entityManager->persist($product);
+            $entityManager->flush();
+
+            return $this->json(
+                ['status' => 'Product created', 'product' => $serializer->normalize($product, null, ['groups' => ['product_default']])],
+                Response::HTTP_CREATED
+            );
         }
 
-        $errors = $validator->validate($product);
-        if (count($errors) > 0) {
-            return $this->handleView($this->view($errors, Response::HTTP_BAD_REQUEST));
+        $errors = [];
+        foreach ($form->getErrors(true) as $error) {
+            $errors[] = $error->getMessage();
         }
 
-        $entityManager->persist($product);
-        $entityManager->flush();
-
-        return $this->handleView($this->view($product, Response::HTTP_CREATED));
+        return $this->json(['errors' => $errors], Response::HTTP_BAD_REQUEST);
     }
 
     #[Route('/products/{id}', name: 'product_update', methods: ['PUT'])]

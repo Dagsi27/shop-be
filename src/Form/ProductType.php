@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Form;
+
+use App\Entity\Product;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Positive;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\Range;
+
+class ProductType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options)
+    {
+        $builder
+            ->add('name', TextType::class, [
+                'constraints' => [
+                    new NotBlank(['message' => 'Name cannot be blank.']),
+                    new Length(['max' => 255, 'maxMessage' => 'Name cannot exceed 255 characters.']),
+                ],
+            ])
+            ->add('price', NumberType::class, [
+                'constraints' => [
+                    new NotBlank(['message' => 'Price cannot be blank.']),
+                    new Positive(['message' => 'Price must be a positive number.']),
+                ],
+            ])
+            ->add('discount', NumberType::class, [
+                'required' => false,
+                'constraints' => [
+                    new Range(['min' => 0, 'max' => 100, 'notInRangeMessage' => 'Discount must be between 0% and 100%']),
+                ],
+            ])
+            ->add('quantity', NumberType::class, [
+                'constraints' => [
+                    new Positive(['message' => 'Quantity must be a positive number.']),
+                ],
+            ])
+            ->add('soldQuantity', NumberType::class, [
+                'constraints' => [
+                    new Positive(['message' => 'Sold quantity must be a positive number.']),
+                ],
+            ])
+            ->add('description', TextareaType::class, [
+                'required' => false,
+                'constraints' => [
+                    new Length(['max' => 65535, 'maxMessage' => 'Description cannot exceed 65535 characters.']),
+                ],
+            ])
+            ->add('category', ChoiceType::class, [
+                'choices' => [],
+                'required' => false,
+            ])
+            ->add('image', FileType::class, [
+                'required' => false,
+            ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => Product::class,
+        ]);
+    }
+
+    public function getBlockPrefix(): string
+    {
+        return '';
+    }
+}
