@@ -15,7 +15,7 @@ services:
     sb-adminer:
         image: adminer
         container_name: sb-adminer
-        ports:      
+        ports:
             - "${ADMINER_PORT}:8080"
     # Symfony apache project container
     sb-app:
@@ -25,20 +25,20 @@ services:
         env_file:
             - ../../.env.local
         working_dir: /var/www/
-        volumes: 
+        volumes:
             - ../../:/var/www
     sb-web:
         image: nginx:latest
         container_name: sb-web
         restart: unless-stopped
-        ports: 
+        ports:
             - ${NGINX_PORT}:80
         volumes:
             - ../../:/var/www
             - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
         environment:
             - TZ=${TIME_ZONE}
-    
+
 volumes:
     sb-mysql:
         driver: local

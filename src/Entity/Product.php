@@ -54,7 +54,7 @@ class Product
     private ?int $soldQuantity = 0;
 
     #[ORM\Column(type: "text", nullable: true)]
-    #[Assert\NotBlank(message: "Description cannot be blank.", groups: ['create'])]
+    #[Assert\NotBlank(message: "Description cannot be blank.")]
     #[Assert\Length(max: 65535, maxMessage: "Description cannot exceed 65535 characters.")]
     #[Groups(['product_default'])]
     private ?string $description = null;
@@ -70,8 +70,11 @@ class Product
     #[Groups(['product_default'])]
     private ?array $about = null;
 
-    #[ORM\Column(type: Types::BLOB, nullable: true)]
-    private $image = null;
+    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    private $imageUrl = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imageName = null;
 
     public function getId(): ?int
     {
@@ -174,14 +177,26 @@ class Product
         return $this;
     }
 
-    public function getImage()
+    public function getImageUrl()
     {
-        return $this->image;
+        return $this->imageUrl;
     }
 
-    public function setImage($image): static
+    public function setImageUrl($imageUrl): static
     {
-        $this->image = $image;
+        $this->imageUrl = $imageUrl;
+
+        return $this;
+    }
+
+    public function getImageName(): ?string
+    {
+        return $this->imageName;
+    }
+
+    public function setImageName(?string $imageName): static
+    {
+        $this->imageName = $imageName;
 
         return $this;
     }

@@ -2,7 +2,10 @@
 
 namespace App\Form;
 
+use App\Entity\Category;
 use App\Entity\Product;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -18,6 +21,8 @@ use Symfony\Component\Validator\Constraints\Range;
 
 class ProductType extends AbstractType
 {
+    public function __construct(private readonly EntityManagerInterface $entityManager) {}
+
     public function buildForm(FormBuilderInterface $builder, array $options)
     {
         $builder
@@ -56,11 +61,12 @@ class ProductType extends AbstractType
                 ],
             ])
             ->add('category', ChoiceType::class, [
-                'choices' => [],
+                'choices' => $this->getCategoryChoices(),
                 'required' => false,
             ])
             ->add('image', FileType::class, [
                 'required' => false,
+                'mapped' => false
             ]);
     }
 
@@ -69,6 +75,18 @@ class ProductType extends AbstractType
         $resolver->setDefaults([
             'data_class' => Product::class,
         ]);
+    }
+
+    private function getCategoryChoices(): array
+    {
+        $categories = $this->entityManager->getRepository(Category::class)->findAll();
+        $categoryChoices = [];
+
+        foreach ($categories as $category) {
+            $categoryChoices[$category->getName()] = $category;
+        }
+
+        return $categoryChoices;
     }
 
     public function getBlockPrefix(): string
