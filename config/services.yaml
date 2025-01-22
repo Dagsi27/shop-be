@@ -27,3 +27,7 @@ services:
     App\Validator\Constraints\SoldQuantityLessThanQuantityValidator:
         tags:
             - { name: 'validator.constraint_validator', alias: 'sold_quantity_less_than_quantity' }
+
+    App\Service\ImageHandlerService:
+        arguments:
+            $projectDir: '%kernel.project_dir%/public'

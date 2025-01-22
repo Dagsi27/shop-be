@@ -1,13 +1,12 @@
 <?php
 namespace App\Controller;
 
-use App\Entity\Category;
 use App\Entity\Product;
 use App\Form\ProductType;
 use App\Repository\ProductRepository;
+use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,6 +17,10 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class ProductController extends AbstractFOSRestController
 {
+    public function __construct(
+        protected readonly ImageHandlerService $imageHandler
+    ) {}
+
     #[Route('/products', name: 'products_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request): Response
     {
@@ -58,58 +61,46 @@ class ProductController extends AbstractFOSRestController
 
         $form->handleRequest($request);
 
+        if ($form->isSubmitted() && !$form->isValid()) {
+            return $this->handleView($this->view($form, Response::HTTP_BAD_REQUEST));
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
-            $imageFile = $form->get('image')->getData();
-            if ($imageFile) {
-                $newFilename = uniqid() . '.' . $imageFile->guessExtension();
-                $targetDirectory = $this->getParameter('kernel.project_dir') . '/public/uploads/images';
+            $entityManager->beginTransaction();
 
-                try {
-                    $imageFile->move($targetDirectory, $newFilename);
+            try {
+                $product->validate($validator);
 
-                    $product->setImageUrl('/uploads/images/' . $newFilename);
-                    $product->setImageName($imageFile->getClientOriginalName());
-                } catch (\Exception $e) {
-                    return $this->json(['error' => 'Failed to upload image: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
-                }
+                $imageUrl = $this->imageHandler->handleImage($form->get('image')->getData(), $product);
+                $entityManager->persist($product);
+                $entityManager->flush();
+                $entityManager->commit();
+
+                return $this->handleView($this->view(
+                    ['status' => 'Product created', 'product' => $serializer->normalize($product, null, ['groups' => ['product_default']])],
+                    Response::HTTP_CREATED
+                ));
+            } catch (\Exception $e) {
+                $entityManager->rollback();
+                $this->imageHandler->unlinkImage($imageUrl ?? null);
+                return $this->handleView($this->view(
+                    ['error' => 'An error occurred while creating the product', 'details' => $e->getMessage()],
+                    Response::HTTP_INTERNAL_SERVER_ERROR
+                ));
             }
-
-            $errors = $validator->validate($product);
-            if (count($errors) > 0) {
-                return $this->json(['errors' => (string) $errors], Response::HTTP_BAD_REQUEST);
-            }
-
-            $entityManager->persist($product);
-            $entityManager->flush();
-
-            return $this->json(
-                ['status' => 'Product created', 'product' => $serializer->normalize($product, null, ['groups' => ['product_default']])],
-                Response::HTTP_CREATED
-            );
         }
 
-        $errors = ['something went wrong.'];
-        foreach ($form->getErrors(true) as $error) {
-            $errors[] = $error->getMessage();
-        }
-
-        return $this->json(['errors' => $errors], Response::HTTP_BAD_REQUEST);
+        return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
     }
 
     #[Route('/products/{id}', name: 'product_update', methods: ['PUT'])]
     public function update(
-        int $id,
+        Product $product,
         Request $request,
         EntityManagerInterface $entityManager,
         SerializerInterface $serializer,
         ValidatorInterface $validator
     ): Response {
-        $product = $entityManager->getRepository(Product::class)->find($id);
-
-        if (!$product) {
-            throw new NotFoundHttpException('Product not found');
-        }
-
         $data = $request->getContent();
         $serializer->deserialize($data, Product::class, 'json', ['object_to_populate' => $product]);
 
@@ -123,48 +114,125 @@ class ProductController extends AbstractFOSRestController
         return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
+    #[Route('/products/{id}/image', name: 'product_show_image', methods: ['GET'])]
+    public function showImage(Product $product): Response
+    {
+        $imageUrl = $product->getImageUrl();
+
+        $this->imageHandler->checkFileExists($imageUrl);
+
+        return new Response(
+            $this->imageHandler->getImage($imageUrl),
+            Response::HTTP_OK,
+            $this->imageHandler->getHeader($imageUrl)
+        );
+    }
+
+    #[Route('/products/{id}/image', name: 'product_update_image', methods: ['POST'])]
+    public function updateImage(
+        Product $product,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $entityManager->beginTransaction();
+
+        try {
+            $imageFile = $request->files->get('image');
+            if (!$imageFile) {
+                return $this->handleView($this->view(['error' => 'No image provided'], Response::HTTP_BAD_REQUEST));
+            }
+
+            $oldImageUrl = $product->getImageUrl();
+            $newImageUrl = $this->imageHandler->handleImage($imageFile, $product);
+
+            $entityManager->flush();
+
+            $this->imageHandler->unlinkImage($oldImageUrl);
+
+            $entityManager->commit();
+
+            return $this->handleView($this->view(
+                ['status' => 'Image updated', 'newImageUrl' => $newImageUrl],
+                Response::HTTP_OK
+            ));
+        } catch (\Exception $e) {
+            $entityManager->rollback();
+
+            $this->imageHandler->unlinkImage($product->getImageUrl());
+
+            return $this->handleView($this->view(
+                ['error' => 'Failed to update image', 'details' => $e->getMessage()],
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            ));
+        }
+    }
+
+    #[Route('/products/{id}/image', name: 'product_delete_image', methods: ['DELETE'])]
+    public function deleteImage(
+        Product $product,
+        EntityManagerInterface $entityManager
+    ): Response {
+        $imageUrl = $product->getImageUrl();
+
+        $this->imageHandler->checkFileExists($imageUrl);
+
+        $entityManager->beginTransaction();
+
+        try {
+            $this->imageHandler->unlinkImage($imageUrl);
+
+            $product->setImageUrl(null);
+            $product->setImageName(null);
+            $entityManager->flush();
+
+            $entityManager->commit();
+
+            return $this->handleView($this->view(
+                ['status' => 'Image deleted successfully'],
+                Response::HTTP_OK
+            ));
+        } catch (\Exception $e) {
+            $entityManager->rollback();
+
+            return $this->handleView($this->view(
+                ['error' => 'Failed to delete image', 'details' => $e->getMessage()],
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            ));
+        }
+    }
+
     #[Route('/products/{id}', name: 'product_delete', methods: ['DELETE'])]
     public function delete(int $id, EntityManagerInterface $entityManager): Response
     {
-        $product = $entityManager->getRepository(Product::class)->find($id);
+        $entityManager->beginTransaction();
 
-        if (!$product) {
-            throw new NotFoundHttpException('Product not found');
+        try {
+            $product = $entityManager->getRepository(Product::class)->find($id);
+
+            if (!$product) {
+                throw new NotFoundHttpException('Product not found');
+            }
+
+            $imageUrl = $product->getImageUrl();
+
+            $product->setDeletedAt(new \DateTimeImmutable());
+            $entityManager->flush();
+
+            if ($imageUrl && file_exists($imageUrl)) {
+                unlink($imageUrl);
+            }
+
+            $entityManager->commit();
+
+            return $this->handleView($this->view(null, Response::HTTP_NO_CONTENT));
+        } catch (\Exception $e) {
+            $entityManager->rollback();
+
+            return $this->handleView($this->view(
+                ['error' => 'An error occurred while deleting the product', 'details' => $e->getMessage()],
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            ));
         }
-
-        $product->setDeletedAt(new \DateTimeImmutable());
-
-        $entityManager->flush();
-
-        return $this->handleView($this->view(null, Response::HTTP_NO_CONTENT)); // No content, as the product is marked as deleted
-    }
-
-    #[Route('/products/{id}/image', name: 'product_image', methods: ['GET'])]
-    public function getImage(int $id, ProductRepository $productRepository): Response
-    {
-        $product = $productRepository->find($id);
-
-        if (!$product || !$product->getImageUrl()) {
-            return $this->handleView($this->view(['error' => 'Image not found for this product'], Response::HTTP_NOT_FOUND));
-        }
-
-        $imagePath = $this->getParameter('kernel.project_dir') . '/public' . $product->getImageUrl();
-
-        if (!file_exists($imagePath)) {
-            return $this->handleView($this->view(['error' => 'Image file does not exist'], Response::HTTP_NOT_FOUND));
-        }
-
-        $file = new File($imagePath);
-
-        return new Response(
-            file_get_contents($file->getRealPath()),
-            Response::HTTP_OK,
-            [
-                'Content-Type' => mime_content_type($file->getRealPath()),
-                'Content-Length' => $file->getSize(),
-                'Cache-Control' => 'public, max-age=3600',
-            ]
-        );
     }
 
     #[Route('/products/{id}/restore', name: 'product_restore', methods: ['POST'])]

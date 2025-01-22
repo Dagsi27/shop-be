@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Entity\Traits\Timestamp;
+use App\Entity\Traits\ValidatableEntity;
 use App\Repository\ProductRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -16,6 +17,7 @@ use App\Validator\Constraints\Products as Constraints;
 class Product
 {
     use Timestamp;
+    use ValidatableEntity;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -54,7 +56,6 @@ class Product
     private ?int $soldQuantity = 0;
 
     #[ORM\Column(type: "text", nullable: true)]
-    #[Assert\NotBlank(message: "Description cannot be blank.")]
     #[Assert\Length(max: 65535, maxMessage: "Description cannot exceed 65535 characters.")]
     #[Groups(['product_default'])]
     private ?string $description = null;
