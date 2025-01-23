@@ -43,7 +43,7 @@ class CategoryController extends AbstractFOSRestController
             throw new NotFoundHttpException('Category not found');
         }
 
-        $data = $serializer->serialize($category, 'json', ['groups' => ['category_default']]);
+        $data = $serializer->serialize($category, null, ['groups' => ['category_default']]);
 
         return $this->handleView(View::create($data, Response::HTTP_OK));
     }
@@ -90,14 +90,14 @@ class CategoryController extends AbstractFOSRestController
         $errors = $validator->validate($category);
 
         if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, 'json'), 400, [], true);
+            return new JsonResponse($serializer->serialize($errors, null), 400, [], true);
         }
 
         $entityManager->persist($category);
         $entityManager->flush();
 
         return $this->handleView(View::create(
-            $serializer->serialize($category, 'json', ['groups' => ['category_default']]),
+            $serializer->serialize($category, null, ['groups' => ['category_default']]),
             Response::HTTP_CREATED
         ));
     }
@@ -159,13 +159,13 @@ class CategoryController extends AbstractFOSRestController
 
         $errors = $validator->validate($category);
         if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, 'json'), 400, [], true);
+            return new JsonResponse($serializer->serialize($errors, null), 400, [], true);
         }
 
         $entityManager->flush();
 
         return $this->handleView(View::create(
-            $serializer->serialize($category, 'json', ['groups' => ['category_default']]),
+            $serializer->serialize($category, null, ['groups' => ['category_default']]),
             Response::HTTP_OK
         ));
     }

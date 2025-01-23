@@ -77,7 +77,7 @@ class ProductController extends AbstractFOSRestController
                 $entityManager->commit();
 
                 return $this->handleView($this->view(
-                    ['status' => 'Product created', 'product' => $serializer->normalize($product, null, ['groups' => ['product_default']])],
+                    $serializer->normalize($product, null, ['groups' => ['product_default']]),
                     Response::HTTP_CREATED
                 ));
             } catch (\Exception $e) {

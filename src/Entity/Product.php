@@ -72,6 +72,7 @@ class Product
     private ?array $about = null;
 
     #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
+    #[Groups(['product_default'])]
     private $imageUrl = null;
 
     #[ORM\Column(length: 255, nullable: true)]
