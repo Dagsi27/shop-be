@@ -52,7 +52,6 @@ class Product
     #[Assert\NotBlank(message: "Sold quantity cannot be blank.")]
     #[Assert\PositiveOrZero(message: "Sold quantity must be a positive number or zero.")]
     #[Groups(['product_default'])]
-    #[Constraints\SoldQuantityNotExceedingQuantity]  // Apply custom constraint
     private ?int $soldQuantity = 0;
 
     #[ORM\Column(type: "text", nullable: true)]
@@ -67,16 +66,16 @@ class Product
     #[Groups(['product_default'])]
     private ?Category $category = null;
 
+    #[Assert\Valid]
+    #[ORM\ManyToOne(targetEntity: ProductImage::class)]
+    #[ORM\JoinColumn(nullable: true)]
+    #[SerializedName("product_image")]
+    #[Groups(['product_default'])]
+    private ?ProductImage $image;
+
     #[ORM\Column(nullable: true)]
     #[Groups(['product_default'])]
     private ?array $about = null;
-
-    #[ORM\Column(type: Types::STRING, length: 255, nullable: true)]
-    #[Groups(['product_default'])]
-    private $imageUrl = null;
-
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $imageName = null;
 
     public function getId(): ?int
     {
@@ -179,26 +178,14 @@ class Product
         return $this;
     }
 
-    public function getImageUrl()
+    public function getProductImage(): ?ProductImage
     {
-        return $this->imageUrl;
+        return $this->productImage;
     }
 
-    public function setImageUrl($imageUrl): static
+    public function setProductImage($productImage): static
     {
-        $this->imageUrl = $imageUrl;
-
-        return $this;
-    }
-
-    public function getImageName(): ?string
-    {
-        return $this->imageName;
-    }
-
-    public function setImageName(?string $imageName): static
-    {
-        $this->imageName = $imageName;
+        $this->productImage = $productImage;
 
         return $this;
     }

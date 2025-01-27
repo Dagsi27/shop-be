@@ -3,6 +3,8 @@
 namespace App\Service;
 
 use App\Entity\Product;
+use App\Entity\ProductImage;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -10,44 +12,54 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ImageHandlerService
 {
-    public function __construct(private readonly string $projectDir) {}
+    public function __construct(
+        private readonly string $projectDir,
+        private readonly EntityManagerInterface $entityManager
+    ) {}
 
     private const IMAGE_URL = '/uploads/images/';
 
-    public function handleImage(?UploadedFile $imageFile, Product &$product): ?string
+    public function handleImages(array $imageFiles, Product $product): array
     {
-        if ($imageFile) {
-            $newFilename = uniqid() . '.' . $imageFile->guessExtension();
-            $targetDirectory = $this->projectDir . self::IMAGE_URL;
+        $uploadedImages = [];
 
-            try {
-                $imageFile->move($targetDirectory, $newFilename);
+        foreach ($imageFiles as $imageFile) {
+            if ($imageFile instanceof UploadedFile) {
+                $newFilename = uniqid() . '.' . $imageFile->guessExtension();
+                $targetDirectory = $this->getPath();
 
-                $product->setImageUrl(self::IMAGE_URL . $newFilename);
-                $product->setImageName($imageFile->getClientOriginalName());
+                try {
+                    $imageFile->move($targetDirectory, $newFilename);
 
-                return $product->getImageUrl();
-            } catch (\Exception $e) {
-                throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, 'Failed to upload image: ' . $e->getMessage());
+                    $productImage = new ProductImage();
+                    $productImage->setName($newFilename)
+                        ->setOriginalName($imageFile->getClientOriginalName())
+                        ->setExtension($imageFile->guessExtension())
+                        ->setUrl(self::IMAGE_URL . $newFilename);
+
+                    $this->entityManager->persist($productImage);
+
+                    $product->setProductImage($productImage);
+
+                    $uploadedImages[] = $productImage;
+                } catch (\Exception $e) {
+                    $this->unlinkImage(self::IMAGE_URL . $newFilename);
+                    throw new HttpException(
+                        Response::HTTP_INTERNAL_SERVER_ERROR,
+                        'Failed to upload image: ' . $e->getMessage()
+                    );
+                }
             }
         }
-        return null;
+
+        $this->entityManager->flush();
+
+        return $uploadedImages;
     }
 
-    public function getImage(string $imageUrl): ?string
+    public function getPath(): string
     {
-        return file_get_contents($this->projectDir.$imageUrl);
-    }
-
-    public function getHeader(string $imageUrl): array
-    {
-        $mimeType = mime_content_type($this->projectDir.$imageUrl);
-
-        return [
-            'Cache-Control' => 'public, max-age=3600',
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . basename($this->projectDir.$imageUrl) . '"',
-        ];
+        return $this->projectDir . self::IMAGE_URL;
     }
 
     public function checkFileExists(string $imageUrl): void
