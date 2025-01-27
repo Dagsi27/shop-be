@@ -102,6 +102,7 @@ class ProductController extends AbstractFOSRestController
         ValidatorInterface $validator
     ): Response {
         $data = $request->getContent();
+
         $serializer->deserialize($data, Product::class, 'json', ['object_to_populate' => $product]);
 
         $errors = $validator->validate($product);
