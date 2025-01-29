@@ -6,8 +6,8 @@
 /.env.*.local
 /config/secrets/prod/prod.decrypt.private.php
 /public/bundles/
-/public/uploads/images/*
-!/public/uploads/images/.gitkeep
+/public/uploads/products/*
+!/public/uploads/products/.gitkeep
 /var/
 /vendor/
 ###< symfony/framework-bundle ###

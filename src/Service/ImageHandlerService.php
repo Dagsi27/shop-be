@@ -17,7 +17,7 @@ class ImageHandlerService
         private readonly EntityManagerInterface $entityManager
     ) {}
 
-    private const IMAGE_URL = '/uploads/images/';
+    private const IMAGE_URL = '/uploads/products/';
 
     public function handleImages(array $imageFiles, Product $product): array
     {
