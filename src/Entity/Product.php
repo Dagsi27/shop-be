@@ -5,12 +5,10 @@ namespace App\Entity;
 use App\Entity\Traits\Timestamp;
 use App\Entity\Traits\ValidatableEntity;
 use App\Repository\ProductRepository;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use Symfony\Component\Serializer\Annotation\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
-use App\Validator\Constraints\Products as Constraints;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -24,6 +22,7 @@ class Product
     #[ORM\Column]
     #[Groups(['product_default'])]
     private ?int $id = null;
+
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: "Name cannot be blank.")]
@@ -65,13 +64,6 @@ class Product
     #[SerializedName("category")]
     #[Groups(['product_default'])]
     private ?Category $category = null;
-
-    #[Assert\Valid]
-    #[ORM\ManyToOne(targetEntity: ProductImage::class)]
-    #[ORM\JoinColumn(nullable: true)]
-    #[SerializedName("product_image")]
-    #[Groups(['product_default'])]
-    private ?ProductImage $image;
 
     #[ORM\Column(nullable: true)]
     #[Groups(['product_default'])]
@@ -174,18 +166,6 @@ class Product
     public function setAbout(?array $about): static
     {
         $this->about = $about;
-
-        return $this;
-    }
-
-    public function getProductImage(): ?ProductImage
-    {
-        return $this->productImage;
-    }
-
-    public function setProductImage($productImage): static
-    {
-        $this->productImage = $productImage;
 
         return $this;
     }

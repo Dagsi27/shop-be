@@ -71,12 +71,12 @@ class ProductController extends AbstractFOSRestController
                 $product->validate($validator);
 
                 $imageFiles = $form->get('image')->getData();
-                if ($imageFiles) {
-                    $this->imageHandler->handleImages($imageFiles, $product);
-                }
 
                 $entityManager->persist($product);
                 $entityManager->flush();
+                if ($imageFiles) {
+                    $this->imageHandler->handleImages($imageFiles, $product);
+                }
                 $entityManager->commit();
 
                 return $this->handleView($this->view(
@@ -130,15 +130,8 @@ class ProductController extends AbstractFOSRestController
                 throw new NotFoundHttpException('Product not found');
             }
 
-            $imageUrl = $product->getImageUrl();
-
             $product->setDeletedAt(new \DateTimeImmutable());
             $entityManager->flush();
-
-            if ($imageUrl && file_exists($imageUrl)) {
-                unlink($imageUrl);
-            }
-
             $entityManager->commit();
 
             return $this->handleView($this->view(null, Response::HTTP_NO_CONTENT));

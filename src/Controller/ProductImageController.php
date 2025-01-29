@@ -3,12 +3,17 @@ namespace App\Controller;
 
 use App\Entity\Product;
 use App\Entity\ProductImage;
+use App\Form\Product\Image\ImageType;
+use App\Form\Product\ProductType;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use FOS\RestBundle\View\View;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class ProductImageController extends AbstractFOSRestController
 {
@@ -31,33 +36,86 @@ class ProductImageController extends AbstractFOSRestController
         return $this->handleView(View::create($images, Response::HTTP_OK));
     }
 
-    #[Route('/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
-    public function deleteImage(Product $product, ProductImage $image): Response
-    {
-        if ($image->getProductId() !== $product->getId()) {
-            return $this->handleView(View::create(['error' => 'Invalid product or image'], Response::HTTP_NOT_FOUND));
+    #[Route('/products/{productId}/images', name: 'add_image', methods: ['POST'])]
+    public function create(
+        int $productId,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        SerializerInterface $serializer,
+    ): Response {
+        $product = $entityManager->getRepository(Product::class)->find($productId);
+        $form = $this->createForm(ImageType::class, $product);
+
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && !$form->isValid()) {
+            return $this->handleView($this->view($form, Response::HTTP_BAD_REQUEST));
         }
 
-        $this->entityManager->beginTransaction();
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->beginTransaction();
+
+            try {
+                $imageFiles = $form->get('image')->getData();
+
+
+                $productImages = $this->imageHandler->handleImages($imageFiles, $product);
+
+                $entityManager->commit();
+
+                return $this->handleView($this->view(
+                    $serializer->normalize($productImages),
+                    Response::HTTP_CREATED
+                ));
+            } catch (\Exception $e) {
+                $entityManager->rollback();
+                $this->imageHandler->unlinkImage($imageUrl ?? null);
+                return $this->handleView($this->view(
+                    ['error' => 'An error occurred while adding image', 'details' => $e->getMessage()],
+                    Response::HTTP_INTERNAL_SERVER_ERROR
+                ));
+            }
+        }
+
+        return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
+    }
+
+    #[Route('/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
+    public function deleteImage(int $productId, int $imageId, EntityManagerInterface $entityManager): Response
+    {
+        $product = $entityManager->getRepository(Product::class)->find($productId);
+        $image = $entityManager->getRepository(ProductImage::class)->find($imageId);
+
+        if (!$product || !$image) {
+            return $this->handleView($this->view(['error' => 'Product or Image not found'], Response::HTTP_NOT_FOUND));
+        }
+
+        if ($image->getProduct()->getId() !== $product->getId()) {
+            return $this->handleView($this->view(['error' => 'Invalid product or image'], Response::HTTP_NOT_FOUND));
+        }
+
+        $entityManager->beginTransaction();
 
         try {
-            $product->setProductImage(null);
+            $filePath = $this->imageHandler->getPath($productId, $image->getName());
 
-            $filePath = $this->imageHandler->getPath();
             if (file_exists($filePath)) {
                 unlink($filePath);
             }
 
-            $this->entityManager->remove($image);
-            $this->entityManager->flush();
+            $entityManager->remove($image);
+            $entityManager->flush();
 
-            $this->entityManager->commit();
+            $entityManager->commit();
 
-            return $this->handleView(View::create(['message' => 'Image deleted successfully'], Response::HTTP_OK));
+            return $this->handleView($this->view(['message' => 'Image deleted successfully'], Response::HTTP_OK));
         } catch (\Exception $e) {
-            $this->entityManager->rollback();
-            return $this->handleView(View::create(['error' => 'Failed to delete image', 'details' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR));
+            $entityManager->rollback();
+
+            return $this->handleView($this->view(
+                ['error' => 'Failed to delete image', 'details' => $e->getMessage()],
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            ));
         }
     }
-
 }

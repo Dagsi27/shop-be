@@ -13,8 +13,9 @@ class ProductImage
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column]
-    private ?int $product_id = null;
+    #[ORM\ManyToOne(targetEntity: Product::class, inversedBy: 'images')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ?Product $product = null;
 
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $name = null;
@@ -33,15 +34,14 @@ class ProductImage
         return $this->id;
     }
 
-    public function getProductId(): ?int
+    public function getProduct(): ?Product
     {
-        return $this->product_id;
+        return $this->product;
     }
 
-    public function setProductId(int $product_id): static
+    public function setProduct(?Product $product): static
     {
-        $this->product_id = $product_id;
-
+        $this->product = $product;
         return $this;
     }
 

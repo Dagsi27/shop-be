@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Form\Product;
+namespace App\Form\Product\Image;
 
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -26,9 +26,6 @@ class ImageFileType extends AbstractType
             ])
             ->add('originalName', TextType::class, [
                 'required' => false,
-                'constraints' => [
-                    new NotBlank(['message' => 'Original name cannot be blank.']),
-                ],
             ]);
     }
 

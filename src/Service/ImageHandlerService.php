@@ -24,23 +24,20 @@ class ImageHandlerService
         $uploadedImages = [];
 
         foreach ($imageFiles as $imageFile) {
-            if ($imageFile instanceof UploadedFile) {
-                $newFilename = uniqid() . '.' . $imageFile->guessExtension();
-                $targetDirectory = $this->getPath();
-
+            if ($imageFile['file'] instanceof UploadedFile) {
+                $newFilename = uniqid() . '.' . $imageFile['file']->guessExtension();
+                $targetDirectory = $this->getPath($product->getId());
                 try {
-                    $imageFile->move($targetDirectory, $newFilename);
+                    $imageFile['file']->move($targetDirectory, $newFilename);
 
                     $productImage = new ProductImage();
                     $productImage->setName($newFilename)
-                        ->setOriginalName($imageFile->getClientOriginalName())
-                        ->setExtension($imageFile->guessExtension())
-                        ->setUrl(self::IMAGE_URL . $newFilename);
+                        ->setOriginalName($imageFile['originalName'] ?? $imageFile['file']->getClientOriginalName())
+                        ->setExtension($imageFile['file']->getExtension())
+                        ->setUrl(self::IMAGE_URL . $newFilename)
+                        ->setProduct($product);
 
                     $this->entityManager->persist($productImage);
-
-                    $product->setProductImage($productImage);
-
                     $uploadedImages[] = $productImage;
                 } catch (\Exception $e) {
                     $this->unlinkImage(self::IMAGE_URL . $newFilename);
@@ -57,9 +54,9 @@ class ImageHandlerService
         return $uploadedImages;
     }
 
-    public function getPath(): string
+    public function getPath(int $productId, string $imageName = ''): string
     {
-        return $this->projectDir . self::IMAGE_URL;
+        return $this->projectDir.self::IMAGE_URL.$productId.'/'.$imageName;
     }
 
     public function checkFileExists(string $imageUrl): void
