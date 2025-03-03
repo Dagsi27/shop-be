@@ -20,4 +20,14 @@ class ProductImageRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, ProductImage::class);
     }
+
+    public function findImagesByProduct(int $productId, string $orderDirection = 'ASC'): array
+    {
+        return $this->createQueryBuilder('pi')
+            ->andWhere('pi.product = :productId')
+            ->setParameter('productId', $productId)
+            ->orderBy('pi.displayOrder', $orderDirection)
+            ->getQuery()
+            ->getResult();
+    }
 }

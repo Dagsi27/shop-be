@@ -23,22 +23,27 @@ class ImageHandlerService
     {
         $uploadedImages = [];
 
+        $repository = $this->entityManager->getRepository(ProductImage::class);
+        $existingImages = $repository->findBy(['product' => $product], ['displayOrder' => 'ASC']);
+        $maxOrder = count($existingImages) > 0 ? $existingImages[count($existingImages) - 1]->getDisplayOrder() : 0;
+
         foreach ($imageFiles as $imageFile) {
             if ($imageFile['file'] instanceof UploadedFile) {
                 $newFilename = uniqid() . '.' . $imageFile['file']->guessExtension();
                 $targetDirectory = $this->getPath($product->getId());
                 try {
-                    $imageFile['file']->move($targetDirectory, $newFilename);
 
                     $productImage = new ProductImage();
                     $productImage->setName($newFilename)
                         ->setOriginalName($imageFile['originalName'] ?? $imageFile['file']->getClientOriginalName())
-                        ->setExtension($imageFile['file']->getExtension())
+                        ->setExtension($imageFile['file']->guessExtension())
                         ->setUrl(self::IMAGE_URL . $newFilename)
-                        ->setProduct($product);
+                        ->setProduct($product)
+                        ->setDisplayOrder(++$maxOrder);
 
                     $this->entityManager->persist($productImage);
                     $uploadedImages[] = $productImage;
+                    $imageFile['file']->move($targetDirectory, $newFilename);
                 } catch (\Exception $e) {
                     $this->unlinkImage(self::IMAGE_URL . $newFilename);
                     throw new HttpException(

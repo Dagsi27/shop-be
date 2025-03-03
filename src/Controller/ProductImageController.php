@@ -5,6 +5,7 @@ use App\Entity\Product;
 use App\Entity\ProductImage;
 use App\Form\Product\Image\ImageType;
 use App\Form\Product\ProductType;
+use App\Repository\ProductImageRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
@@ -23,7 +24,7 @@ class ProductImageController extends AbstractFOSRestController
     ) {}
 
     #[Route('/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
-    public function getImages(int $productId): Response
+    public function getImages(int $productId, ProductImageRepository $productImageRepository): Response
     {
         $product = $this->entityManager->getRepository(Product::class)->find($productId);
 
@@ -31,7 +32,7 @@ class ProductImageController extends AbstractFOSRestController
             return $this->handleView(View::create(['error' => 'Product not found'], Response::HTTP_NOT_FOUND));
         }
 
-        $images = $this->entityManager->getRepository(ProductImage::class)->findBy(['product' => $product]);
+        $images = $productImageRepository->findImagesByProduct($productId, 'ASC');
 
         return $this->handleView(View::create($images, Response::HTTP_OK));
     }
@@ -114,6 +115,62 @@ class ProductImageController extends AbstractFOSRestController
 
             return $this->handleView($this->view(
                 ['error' => 'Failed to delete image', 'details' => $e->getMessage()],
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            ));
+        }
+    }
+
+    #[Route('/products/{productId}/images/swap-order', name: 'swap_image_order', methods: ['POST'])]
+    public function swapOrder(
+        int $productId,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $product = $entityManager->getRepository(Product::class)->find($productId);
+
+        if (!$product) {
+            return $this->handleView($this->view(['error' => 'Product not found'], Response::HTTP_NOT_FOUND));
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!isset($data['firstImage']) || !isset($data['secondImage'])) {
+            return $this->handleView($this->view(['error' => 'Missing image IDs'], Response::HTTP_BAD_REQUEST));
+        }
+
+        $image1 = $entityManager->getRepository(ProductImage::class)->find($data['firstImage']);
+        $image2 = $entityManager->getRepository(ProductImage::class)->find($data['secondImage']);
+
+        if (!$image1 || !$image2) {
+            return $this->handleView($this->view(['error' => 'One or both images not found'], Response::HTTP_NOT_FOUND));
+        }
+
+        if ($image1->getProduct()->getId() !== $productId || $image2->getProduct()->getId() !== $productId) {
+            return $this->handleView($this->view(['error' => 'Images do not belong to the product'], Response::HTTP_BAD_REQUEST));
+        }
+
+        $entityManager->beginTransaction();
+
+        try {
+            $tempOrder = $image1->getDisplayOrder();
+            $image1->setDisplayOrder($image2->getDisplayOrder());
+            $image2->setDisplayOrder($tempOrder);
+
+            $entityManager->persist($image1);
+            $entityManager->persist($image2);
+            $entityManager->flush();
+
+            $entityManager->commit();
+
+            return $this->handleView($this->view(
+                ['message' => 'Image order swapped successfully'],
+                Response::HTTP_OK
+            ));
+        } catch (\Exception $e) {
+            $entityManager->rollback();
+
+            return $this->handleView($this->view(
+                ['error' => 'Failed to swap image order', 'details' => $e->getMessage()],
                 Response::HTTP_INTERNAL_SERVER_ERROR
             ));
         }
