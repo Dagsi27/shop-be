@@ -24,15 +24,18 @@ class ProductImageController extends AbstractFOSRestController
     ) {}
 
     #[Route('/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
-    public function getImages(int $productId, ProductImageRepository $productImageRepository): Response
+    public function getImages(int $productId, ProductImageRepository $productImageRepository, Request $request): Response
     {
+        $page = (int) $request->query->get('page', 1);
+        $limit = (int) $request->query->get('limit', 10);
+
         $product = $this->entityManager->getRepository(Product::class)->find($productId);
+
+        $images = $productImageRepository->findPaginated($productId, $page, $limit);
 
         if (!$product) {
             return $this->handleView(View::create(['error' => 'Product not found'], Response::HTTP_NOT_FOUND));
         }
-
-        $images = $productImageRepository->findImagesByProduct($productId, 'ASC');
 
         return $this->handleView(View::create($images, Response::HTTP_OK));
     }

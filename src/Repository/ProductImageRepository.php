@@ -30,4 +30,24 @@ class ProductImageRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    public function findPaginated(string $productId, int $page = 1, int $limit = 10, string $orderDirection = 'ASC'): array
+    {
+        $queryBuilder = $this->createQueryBuilder('pi');
+
+        $totalCountQueryBuilder = clone $queryBuilder;
+        $totalCountQueryBuilder->select('COUNT(pi)')->andWhere('pi.product = :productId')->setParameter('productId', $productId);
+        $totalCount = (int) $totalCountQueryBuilder->getQuery()->getSingleScalarResult();
+
+        $queryBuilder->setFirstResult(($page - 1) * $limit)->setMaxResults($limit);
+
+        $results = $queryBuilder->andWhere('pi.product = :productId')
+            ->setParameter('productId', $productId)
+            ->orderBy('pi.displayOrder', $orderDirection)->getQuery()->getResult();
+
+        return [
+            'data' => $results,
+            'totalCount' => $totalCount,
+        ];
+    }
 }
