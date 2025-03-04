@@ -26,13 +26,13 @@ RUN mv /root/.symfony5/bin/symfony /usr/local/bin/symfony
 # Install PHP extensions installer
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
-COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+#COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+#RUN chmod +x /usr/local/bin/entrypoint.sh
 
 # Copy project files and set the working directory
 COPY . /var/www
 WORKDIR /var/www
 
-ENTRYPOINT ["entrypoint.sh"]
+#ENTRYPOINT ["entrypoint.sh"]
 
 CMD ["php-fpm"]
