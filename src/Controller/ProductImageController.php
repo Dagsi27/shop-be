@@ -4,7 +4,6 @@ namespace App\Controller;
 use App\Entity\Product;
 use App\Entity\ProductImage;
 use App\Form\Product\Image\ImageType;
-use App\Form\Product\ProductType;
 use App\Repository\ProductImageRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +22,7 @@ class ProductImageController extends AbstractFOSRestController
         private readonly ImageHandlerService $imageHandler
     ) {}
 
-    #[Route('/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
+    #[Route('/api/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
     public function getImages(int $productId, ProductImageRepository $productImageRepository, Request $request): Response
     {
         $page = (int) $request->query->get('page', 1);
@@ -40,7 +39,7 @@ class ProductImageController extends AbstractFOSRestController
         return $this->handleView(View::create($images, Response::HTTP_OK));
     }
 
-    #[Route('/products/{productId}/images', name: 'add_image', methods: ['POST'])]
+    #[Route('/api/products/{productId}/images', name: 'add_image', methods: ['POST'])]
     public function create(
         int $productId,
         Request $request,
@@ -84,7 +83,7 @@ class ProductImageController extends AbstractFOSRestController
         return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
     }
 
-    #[Route('/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
+    #[Route('/api/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
     public function deleteImage(int $productId, int $imageId, EntityManagerInterface $entityManager): Response
     {
         $product = $entityManager->getRepository(Product::class)->find($productId);
@@ -123,7 +122,7 @@ class ProductImageController extends AbstractFOSRestController
         }
     }
 
-    #[Route('/products/{productId}/images/swap-order', name: 'swap_image_order', methods: ['POST'])]
+    #[Route('/api/products/{productId}/images/swap-order', name: 'swap_image_order', methods: ['POST'])]
     public function swapOrder(
         int $productId,
         Request $request,

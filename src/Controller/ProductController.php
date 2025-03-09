@@ -20,7 +20,7 @@ class ProductController extends AbstractFOSRestController
         protected readonly ImageHandlerService $imageHandler
     ) {}
 
-    #[Route('/products', name: 'products_list', methods: ['GET'])]
+    #[Route('/api/products', name: 'products_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request): Response
     {
         $page = (int) $request->query->get('page', 1);
@@ -36,7 +36,7 @@ class ProductController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
-    #[Route('/products/{id}', name: 'product_show', methods: ['GET'])]
+    #[Route('/api/products/{id}', name: 'product_show', methods: ['GET'])]
     public function show(int $id, ProductRepository $productRepository): Response
     {
         $product = $productRepository->findOneActiveById($id);
@@ -48,7 +48,7 @@ class ProductController extends AbstractFOSRestController
         return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
-    #[Route('/products', name: 'product_create', methods: ['POST'])]
+    #[Route('/api/products', name: 'product_create', methods: ['POST'])]
     public function create(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -96,7 +96,7 @@ class ProductController extends AbstractFOSRestController
         return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
     }
 
-    #[Route('/products/{id}', name: 'product_update', methods: ['PUT'])]
+    #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
     public function update(
         Product $product,
         Request $request,
@@ -118,7 +118,7 @@ class ProductController extends AbstractFOSRestController
         return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
-    #[Route('/products/{id}', name: 'product_delete', methods: ['DELETE'])]
+    #[Route('/api/products/{id}', name: 'product_delete', methods: ['DELETE'])]
     public function delete(int $id, EntityManagerInterface $entityManager): Response
     {
         $entityManager->beginTransaction();
@@ -145,7 +145,7 @@ class ProductController extends AbstractFOSRestController
         }
     }
 
-    #[Route('/products/{id}/restore', name: 'product_restore', methods: ['POST'])]
+    #[Route('/api/products/{id}/restore', name: 'product_restore', methods: ['POST'])]
     public function restore(int $id, EntityManagerInterface $entityManager): Response
     {
         $product = $entityManager->getRepository(Product::class)->find($id);

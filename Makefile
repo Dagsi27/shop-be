@@ -46,3 +46,8 @@ factory: ## Run factory
 
 generate-migration: ## Generate migration
 	@$(EXEC) php bin/console doctrine:migrations:diff
+
+truncate: ## Truncate database
+	php bin/console doctrine:database:drop --force
+	php bin/console doctrine:database:create
+	php bin/console doctrine:schema:update --force

@@ -23,6 +23,9 @@ class Product
     #[Groups(['product_default'])]
     private ?int $id = null;
 
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: "user_id", referencedColumnName: "id", onDelete: "CASCADE")]
+    private User $user;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: "Name cannot be blank.")]
@@ -166,6 +169,18 @@ class Product
     public function setAbout(?array $about): static
     {
         $this->about = $about;
+
+        return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): self
+    {
+        $this->user = $user;
 
         return $this;
     }

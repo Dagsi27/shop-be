@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CategoryController extends AbstractFOSRestController
 {
-    #[Route('/categories', name: 'categories_list', methods: ['GET'])]
+    #[Route('/api/categories', name: 'categories_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request): Response
     {
         $page = (int) $request->query->get('page', 1);
@@ -34,7 +34,7 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
-    #[Route('/categories/{id}', name: 'category_show', methods: ['GET'])]
+    #[Route('/api/categories/{id}', name: 'category_show', methods: ['GET'])]
     public function show(int $id, CategoryRepository $categoryRepository, SerializerInterface $serializer): Response
     {
         $category = $categoryRepository->findOneActiveById($id);
@@ -48,7 +48,7 @@ class CategoryController extends AbstractFOSRestController
         return $this->handleView(View::create($data, Response::HTTP_OK));
     }
 
-    #[Route('/categories/{id}/products', name: 'category_products', methods: ['GET'])]
+    #[Route('/api/categories/{id}/products', name: 'category_products', methods: ['GET'])]
     public function getProductsByCategory(
         int $id,
         CategoryRepository $categoryRepository,
@@ -76,7 +76,7 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
-    #[Route('/categories', name: 'category_create', methods: ['POST'])]
+    #[Route('/api/categories', name: 'category_create', methods: ['POST'])]
     public function create(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -102,7 +102,7 @@ class CategoryController extends AbstractFOSRestController
         ));
     }
 
-    #[Route('/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
+    #[Route('/api/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
     public function addProductsToCategory(
         int $id,
         Request $request,
@@ -140,7 +140,7 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
-    #[Route('/categories/{id}', name: 'category_update', methods: ['PUT'])]
+    #[Route('/api/categories/{id}', name: 'category_update', methods: ['PUT'])]
     public function update(
         int $id,
         Request $request,
@@ -170,7 +170,7 @@ class CategoryController extends AbstractFOSRestController
         ));
     }
 
-    #[Route('/categories/{id}', name: 'category_delete', methods: ['DELETE'])]
+    #[Route('/api/categories/{id}', name: 'category_delete', methods: ['DELETE'])]
     public function delete(int $id, EntityManagerInterface $entityManager): Response
     {
         $category = $entityManager->getRepository(Category::class)->find($id);
@@ -186,7 +186,7 @@ class CategoryController extends AbstractFOSRestController
         return $this->handleView(View::create(null, Response::HTTP_NO_CONTENT));
     }
 
-    #[Route('/categories/{id}/restore', name: 'category_restore', methods: ['POST'])]
+    #[Route('/api/categories/{id}/restore', name: 'category_restore', methods: ['POST'])]
     public function restore(int $id, EntityManagerInterface $entityManager): Response
     {
         $category = $entityManager->getRepository(Category::class)->find($id);
