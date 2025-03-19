@@ -21,15 +21,17 @@ class ProductController extends AbstractFOSRestController
     ) {}
 
     #[Route('/api/products', name: 'products_list', methods: ['GET'])]
-    public function list(ProductRepository $productRepository, Request $request): Response
+    public function list(ProductRepository $productRepository, Request $request, SerializerInterface $serializer): Response
     {
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
 
         $result = $productRepository->findPaginated($page, $limit);
 
+        $data = $serializer->normalize($result['data'], null, ['groups' => ['product_default']]);
+
         return $this->handleView($this->view([
-            'data' => $result['data'],
+            'data' => $data,
             'totalCount' => $result['totalCount'],
             'page' => $page,
             'limit' => $limit

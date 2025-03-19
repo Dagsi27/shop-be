@@ -19,15 +19,17 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 class CategoryController extends AbstractFOSRestController
 {
     #[Route('/api/categories', name: 'categories_list', methods: ['GET'])]
-    public function list(ProductRepository $productRepository, Request $request): Response
+    public function list(CategoryRepository $categoryRepository, Request $request, SerializerInterface $serializer): Response
     {
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
 
-        $result = $productRepository->findPaginated($page, $limit);
+        $result = $categoryRepository->findPaginated($page, $limit);
+
+        $data = $serializer->normalize($result['data'], null, ['groups' => ['category_default']]);
 
         return $this->handleView(View::create([
-            'data' => $result['data'],
+            'data' => $data,
             'totalCount' => $result['totalCount'],
             'page' => $page,
             'limit' => $limit,
@@ -96,10 +98,10 @@ class CategoryController extends AbstractFOSRestController
         $entityManager->persist($category);
         $entityManager->flush();
 
-        return $this->handleView(View::create(
-            $serializer->serialize($category, null, ['groups' => ['category_default']]),
+        return new JsonResponse(
+            $serializer->normalize($category, null, ['groups' => ['category_default']]),
             Response::HTTP_CREATED
-        ));
+        );
     }
 
     #[Route('/api/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
@@ -165,7 +167,7 @@ class CategoryController extends AbstractFOSRestController
         $entityManager->flush();
 
         return $this->handleView(View::create(
-            $serializer->serialize($category, null, ['groups' => ['category_default']]),
+            $serializer->normalize($category, null, ['groups' => ['category_default']]),
             Response::HTTP_OK
         ));
     }

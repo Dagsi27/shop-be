@@ -24,7 +24,7 @@ abstract class Repository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('d')
             ->andWhere('d.id = :id')
-            ->andWhere('d.deletedAt IS NULL') // Only get non-deleted product
+            ->andWhere('d.deletedAt IS NULL') // Only get non-deleted
             ->setParameter('id', $id)
             ->getQuery()
             ->getOneOrNullResult();
