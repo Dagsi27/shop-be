@@ -3,17 +3,23 @@ namespace App\Controller;
 
 use App\Entity\Product;
 use App\Form\Product\ProductType;
+use App\Http\Resources\MapMultipartPayload;
+use App\Http\Resources\Product\CreateProductDto;
 use App\Repository\ProductRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
+/**
+ * @OA\Tag(name="Product", description="Operations related to products")
+ */
 class ProductController extends AbstractFOSRestController
 {
     public function __construct(
@@ -52,11 +58,13 @@ class ProductController extends AbstractFOSRestController
 
     #[Route('/api/products', name: 'product_create', methods: ['POST'])]
     public function create(
+        #[MapRequestPayload] #[MapMultipartPayload] CreateProductDto $requestDto,
         Request $request,
         EntityManagerInterface $entityManager,
         ValidatorInterface $validator,
         SerializerInterface $serializer,
     ): Response {
+        dd($requestDto);
         $product = new Product();
         $form = $this->createForm(ProductType::class, $product);
 

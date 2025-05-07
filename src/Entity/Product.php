@@ -12,6 +12,26 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 #[ORM\HasLifecycleCallbacks]
+/**
+ * @OA\Schema(
+ *     schema="Product",
+ *     type="object",
+ *     properties={
+ *         @OA\Property(property="id", type="integer", example=1),
+ *         @OA\Property(property="name", type="string", example="Sample Product"),
+ *         @OA\Property(property="price", type="number", format="float", example=99.99),
+ *         @OA\Property(property="discount", type="integer", example=10),
+ *         @OA\Property(property="quantity", type="integer", example=100),
+ *         @OA\Property(property="soldQuantity", type="integer", example=10),
+ *         @OA\Property(property="description", type="string", example="This is a sample product description."),
+ *         @OA\Property(property="condition", type="string", enum={"new", "used"}, example="new"),
+ *         @OA\Property(property="rating", type="number", format="float", example=4.5),
+ *         @OA\Property(property="category", type="string", example="Electronics"),
+ *         @OA\Property(property="about", type="array", @OA\Items(type="string"), example={"Feature 1", "Feature 2"}),
+ *         @OA\Property(property="image", type="array", @OA\Items(type="string", format="binary"), example={"image1.jpg", "image2.jpg"})
+ *     }
+ * )
+ */
 class Product
 {
     use Timestamp;
@@ -60,6 +80,17 @@ class Product
     #[Assert\Length(max: 65535, maxMessage: "Description cannot exceed 65535 characters.")]
     #[Groups(['product_default'])]
     private ?string $description = null;
+
+    #[ORM\Column(length: 50)]
+    #[Assert\NotBlank(message: "Condition cannot be blank.")]
+    #[Assert\Choice(choices: ["new", "used"], message: "Condition must be either 'new' or 'used'.")]
+    #[Groups(['product_default'])]
+    private ?string $condition = null;
+
+    #[ORM\Column(type: "float", nullable: true)]
+    #[Assert\Range(min: 0, max: 5, notInRangeMessage: "Rating must be between 0 and 5.")]
+    #[Groups(['product_default'])]
+    private ?float $rating = null;
 
     #[Assert\Valid]
     #[ORM\ManyToOne(targetEntity: Category::class)]
@@ -157,6 +188,30 @@ class Product
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getCondition(): ?string
+    {
+        return $this->condition;
+    }
+
+    public function setCondition(string $condition): static
+    {
+        $this->condition = $condition;
+
+        return $this;
+    }
+
+    public function getRating(): ?float
+    {
+        return $this->rating;
+    }
+
+    public function setRating(?float $rating): static
+    {
+        $this->rating = $rating;
 
         return $this;
     }

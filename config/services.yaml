@@ -27,3 +27,7 @@ services:
     App\Service\ImageHandlerService:
         arguments:
             $projectDir: '%kernel.project_dir%/public'
+
+    App\Http\Resources\MultipartPayloadValueResolver:
+        tags:
+            - { name: 'controller.argument_value_resolver' }

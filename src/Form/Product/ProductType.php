@@ -14,6 +14,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Choice;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Positive;
@@ -71,6 +72,21 @@ class ProductType extends AbstractType
                 'by_reference' => false,
                 'mapped' => false,
                 'required' => false,
+            ])->add('condition', ChoiceType::class, [
+                'choices' => [
+                    'New' => 'new',
+                    'Used' => 'used',
+                ],
+                'constraints' => [
+                    new NotBlank(['message' => 'Condition cannot be blank.']),
+                    new Choice(['choices' => ['new', 'used'], 'message' => 'Condition must be either "new" or "used".']),
+                ],
+            ])
+            ->add('rating', NumberType::class, [
+                'required' => false,
+                'constraints' => [
+                    new Range(['min' => 0, 'max' => 5, 'notInRangeMessage' => 'Rating must be between 0 and 5.']),
+                ],
             ]);
     }
 

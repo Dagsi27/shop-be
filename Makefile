@@ -51,3 +51,6 @@ truncate: ## Truncate database
 	php bin/console doctrine:database:drop --force
 	php bin/console doctrine:database:create
 	php bin/console doctrine:schema:update --force
+
+swagger: ## Generate swagger
+	@$(EXEC) php bin/console nelmio:apidoc:dump --format=json > public/swagger.json
