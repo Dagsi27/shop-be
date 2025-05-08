@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Product;
 
-use App\Http\Resources\Default\UploadData;
+use App\Http\Resources\Default\UploadData\UploadDataCollection;
 use Symfony\Component\Validator\Constraints as Assert;
 
 class CreateProductDto
@@ -36,10 +36,10 @@ class CreateProductDto
         #[Assert\Range(min: 0, max: 5, notInRangeMessage: 'Rating must be between 0 and 5.')]
         public readonly ?float $rating = null,
 
-        #[Assert\All([
-            new Assert\Type(type: UploadData::class, message: 'Each file must be an instance of UploadData.')
-        ])]
-        public array $images = [],
+        #[Assert\Valid]
+        public UploadDataCollection $image,
+
+        public readonly int $category,
     ) {
     }
 }

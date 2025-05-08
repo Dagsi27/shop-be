@@ -1,6 +1,5 @@
 image_path:
     path: /uploads/images/{filename}
-    controller: App\Controller\ProductController::serveImage
     requirements:
         filename: ".+"
 controllers:

@@ -58,7 +58,7 @@ class ProductController extends AbstractFOSRestController
 
     #[Route('/api/products', name: 'product_create', methods: ['POST'])]
     public function create(
-        #[MapRequestPayload] #[MapMultipartPayload] CreateProductDto $requestDto,
+        #[MapMultipartPayload] CreateProductDto $requestDto,
         Request $request,
         EntityManagerInterface $entityManager,
         ValidatorInterface $validator,
