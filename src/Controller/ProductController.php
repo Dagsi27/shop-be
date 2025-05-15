@@ -26,6 +26,18 @@ class ProductController extends AbstractFOSRestController
         protected readonly ImageHandlerService $imageHandler
     ) {}
 
+    public function __invoke(Request $request, ValidatorInterface $validator): void
+    {
+        $dto = new CreateProductDto(...$request->request->all());
+
+        $errors = $validator->validate($dto);
+        if (count($errors) > 0) {
+            dd($errors);
+        }
+
+        dd($dto);
+    }
+
     #[Route('/api/products', name: 'products_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request, SerializerInterface $serializer): Response
     {
@@ -58,13 +70,12 @@ class ProductController extends AbstractFOSRestController
 
     #[Route('/api/products', name: 'product_create', methods: ['POST'])]
     public function create(
-        #[MapMultipartPayload] CreateProductDto $requestDto,
-        Request $request,
+        CreateProductDto $request,
         EntityManagerInterface $entityManager,
         ValidatorInterface $validator,
         SerializerInterface $serializer,
     ): Response {
-        dd($requestDto);
+        dd($request);
         $product = new Product();
         $form = $this->createForm(ProductType::class, $product);
 

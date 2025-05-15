@@ -31,17 +31,5 @@ services:
         arguments:
             $projectDir: '%kernel.project_dir%/public'
 
-    # Resolver
-    App\Http\Resources\MapMultipartPayloadResolver:
-        tags:
-            - { name: 'controller.argument_value_resolver' }
-
-    # Normalizer
-    App\Http\Resources\Default\UploadData\UploadDataDenormalize:
-        tags: [ 'serializer.normalizer' ]
-        autowire: true
-        autoconfigure: true
-    App\Http\Resources\Default\UploadData\UploadDataCollectionDenormalize:
-        tags: [ 'serializer.normalizer' ]
-        autowire: true
-        autoconfigure: true
+    App\Resolver\DtoResolver:
+        tags: [ controller.argument_value_resolver ]

@@ -2,13 +2,16 @@
 
 namespace App\Http\Resources\Product;
 
-use App\Http\Resources\Default\UploadData\UploadDataCollection;
+use App\Attribute\ValidateEntityAccess;
+use App\Http\Resources\Default\UploadData\UploadDataDto;
+use App\Http\Resources\Default\UploadData\UploadDataArrayCaster;
+use App\Http\Resources\ValidatableDto;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
-class CreateProductDto
+class CreateProductDto extends ValidatableDto
 {
     public function __construct(
-
         #[Assert\NotBlank(message: 'Name cannot be blank.')]
         #[Assert\Length(max: 255, maxMessage: 'Name cannot exceed 255 characters.')]
         public readonly string $name,
@@ -37,9 +40,26 @@ class CreateProductDto
         public readonly ?float $rating = null,
 
         #[Assert\Valid]
-        public UploadDataCollection $image,
+        /** @var UploadDataDto[] */
+        public readonly array $image,
 
-        public readonly int $category,
+        public readonly int $category
     ) {
+    }
+
+    public static function fromRequest(Request $request): static
+    {
+        return new self(
+            name: $request->get('name'),
+            price: $request->get('price'),
+            condition: $request->get('condition'),
+            discount: $request->get('discount'),
+            quantity: $request->get('quantity'),
+            soldQuantity: $request->get('soldQuantity'),
+            description: $request->get('description'),
+            rating: $request->get('rating'),
+            image: UploadDataArrayCaster::cast($request->request->all('image'), $request->files->all('image')),
+            category: $request->get('category')
+        );
     }
 }
