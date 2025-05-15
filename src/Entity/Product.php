@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Entity\Interfaces\OwnedByUserInterface;
+use App\Entity\Traits\BelongsToUserTrait;
 use App\Entity\Traits\Timestamp;
 use App\Entity\Traits\ValidatableEntity;
 use App\Repository\ProductRepository;
@@ -32,20 +34,17 @@ use Symfony\Component\Validator\Constraints as Assert;
  *     }
  * )
  */
-class Product
+class Product implements OwnedByUserInterface
 {
     use Timestamp;
     use ValidatableEntity;
+    use BelongsToUserTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     #[Groups(['product_default'])]
     private ?int $id = null;
-
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(name: "user_id", referencedColumnName: "id", onDelete: "CASCADE")]
-    private User $user;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: "Name cannot be blank.")]
@@ -224,18 +223,6 @@ class Product
     public function setAbout(?array $about): static
     {
         $this->about = $about;
-
-        return $this;
-    }
-
-    public function getUser(): ?User
-    {
-        return $this->user;
-    }
-
-    public function setUser(?User $user): self
-    {
-        $this->user = $user;
 
         return $this;
     }

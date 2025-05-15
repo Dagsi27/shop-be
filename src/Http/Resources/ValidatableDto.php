@@ -1,11 +1,8 @@
 <?php
 namespace App\Http\Resources;
 
-use App\Service\Validator\AccessValidator;
 use Spatie\DataTransferObject\DataTransferObject;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 

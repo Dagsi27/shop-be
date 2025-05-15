@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Entity\Interfaces\OwnedByUserInterface;
+use App\Entity\Traits\BelongsToUserTrait;
 use App\Entity\Traits\Timestamp;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -10,19 +12,16 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-class Category
+class Category implements OwnedByUserInterface
 {
     use Timestamp;
+    use BelongsToUserTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'AUTO')]
     #[ORM\Column(type: 'integer')]
     #[Groups(['category_default', 'product_default'])]
     private ?int $id = null;
-
-    #[ORM\ManyToOne(targetEntity: User::class)]
-    #[ORM\JoinColumn(name: "user_id", referencedColumnName: "id", onDelete: "CASCADE")]
-    private User $user;
 
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: "Name cannot be blank.")]
@@ -43,18 +42,6 @@ class Category
     public function setName(string $name): static
     {
         $this->name = $name;
-
-        return $this;
-    }
-
-    public function getUser(): ?User
-    {
-        return $this->user;
-    }
-
-    public function setUser(?User $user): self
-    {
-        $this->user = $user;
 
         return $this;
     }

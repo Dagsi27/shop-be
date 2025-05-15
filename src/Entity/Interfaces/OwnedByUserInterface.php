@@ -2,7 +2,9 @@
 
 namespace App\Entity\Interfaces;
 
+use App\Entity\User;
+
 interface OwnedByUserInterface
 {
-    public function getUserId(): int;
+    public function getUser(): ?User;
 }

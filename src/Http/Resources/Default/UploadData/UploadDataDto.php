@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Default\UploadData;
 
-use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
 

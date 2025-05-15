@@ -3,11 +3,13 @@
 namespace App\Http\Resources\Product;
 
 use App\Attribute\ValidateEntityAccess;
+use App\Entity\Category;
 use App\Http\Resources\Default\UploadData\UploadDataDto;
 use App\Http\Resources\Default\UploadData\UploadDataArrayCaster;
 use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
+use App\Attribute;
 
 class CreateProductDto extends ValidatableDto
 {
@@ -43,6 +45,7 @@ class CreateProductDto extends ValidatableDto
         /** @var UploadDataDto[] */
         public readonly array $image,
 
+        #[Attribute\AccessCheck(entity: Category::class)]
         public readonly int $category
     ) {
     }
