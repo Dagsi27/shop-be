@@ -6,6 +6,7 @@ use App\Entity\Interfaces\OwnedByUserInterface;
 use App\Entity\Traits\BelongsToUserTrait;
 use App\Entity\Traits\Timestamp;
 use App\Entity\Traits\ValidatableEntity;
+use App\Http\Resources\Product\CreateProductDto;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
@@ -47,53 +48,40 @@ class Product implements OwnedByUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Assert\NotBlank(message: "Name cannot be blank.")]
-    #[Assert\Length(max: 255, maxMessage: "Name cannot exceed 255 characters.")]
     #[Groups(['product_default'])]
     private ?string $name = null;
 
     #[ORM\Column]
-    #[Assert\NotBlank(message: "Price cannot be blank.")]
-    #[Assert\Positive(message: "Price must be a positive number.")]
     #[Groups(['product_default'])]
     private ?float $price = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Range(min: 0, max: 100, notInRangeMessage: "Discount must be between 0% and 100%")]
     #[Groups(['product_default'])]
     private ?int $discount = null;
 
     #[ORM\Column(type: "integer")]
-    #[Assert\NotBlank(message: "Quantity cannot be blank.")]
-    #[Assert\PositiveOrZero(message: "Quantity must be a positive number or zero.")]
     #[Groups(['product_default'])]
     private ?int $quantity = 0;
 
     #[ORM\Column(type: "integer")]
-    #[Assert\NotBlank(message: "Sold quantity cannot be blank.")]
-    #[Assert\PositiveOrZero(message: "Sold quantity must be a positive number or zero.")]
     #[Groups(['product_default'])]
     private ?int $soldQuantity = 0;
 
     #[ORM\Column(type: "text", nullable: true)]
-    #[Assert\Length(max: 65535, maxMessage: "Description cannot exceed 65535 characters.")]
     #[Groups(['product_default'])]
     private ?string $description = null;
 
-    #[ORM\Column(length: 50)]
-    #[Assert\NotBlank(message: "Condition cannot be blank.")]
-    #[Assert\Choice(choices: ["new", "used"], message: "Condition must be either 'new' or 'used'.")]
+    #[ORM\Column(name: "product_condition", length: 50, nullable: true)]
     #[Groups(['product_default'])]
     private ?string $condition = null;
 
     #[ORM\Column(type: "float", nullable: true)]
-    #[Assert\Range(min: 0, max: 5, notInRangeMessage: "Rating must be between 0 and 5.")]
     #[Groups(['product_default'])]
     private ?float $rating = null;
 
     #[Assert\Valid]
     #[ORM\ManyToOne(targetEntity: Category::class)]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\JoinColumn(name: "category_id", referencedColumnName: "id", nullable: true)]
     #[SerializedName("category")]
     #[Groups(['product_default'])]
     private ?Category $category = null;
@@ -101,6 +89,25 @@ class Product implements OwnedByUserInterface
     #[ORM\Column(nullable: true)]
     #[Groups(['product_default'])]
     private ?array $about = null;
+
+    public static function fromDto(CreateProductDto $dto, ?Category $category = null): self
+    {
+        $product = new self();
+        $product->name = $dto->name;
+        $product->price = $dto->price;
+        $product->condition = $dto->condition;
+        $product->discount = $dto->discount;
+        $product->quantity = $dto->quantity;
+        $product->soldQuantity = $dto->soldQuantity;
+        $product->description = $dto->description;
+        $product->rating = $dto->rating;
+
+        if ($category !== null) {
+            $product->category = $category;
+        }
+
+        return $product;
+    }
 
     public function getId(): ?int
     {

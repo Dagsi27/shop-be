@@ -17,7 +17,7 @@ class AccessCheckValidator extends ConstraintValidator
         private TokenStorageInterface $tokenStorage,
     ) {}
 
-    public function validate($value, Constraint $constraint)
+    public function validate($value, Constraint $constraint): void
     {
         $token = $this->tokenStorage->getToken();
 

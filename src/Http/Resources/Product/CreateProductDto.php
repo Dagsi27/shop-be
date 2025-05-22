@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Product;
 
-use App\Attribute\ValidateEntityAccess;
 use App\Entity\Category;
 use App\Http\Resources\Default\UploadData\UploadDataDto;
 use App\Http\Resources\Default\UploadData\UploadDataArrayCaster;
@@ -14,26 +13,26 @@ use App\Attribute;
 class CreateProductDto extends ValidatableDto
 {
     public function __construct(
-        #[Assert\NotBlank(message: 'Name cannot be blank.')]
+        #[Assert\NotBlank(message: 'Name cannot be blank.', groups: ['create'])]
         #[Assert\Length(max: 255, maxMessage: 'Name cannot exceed 255 characters.')]
-        public readonly string $name,
+        public readonly ?string $name,
 
-        #[Assert\NotBlank(message: 'Price cannot be blank.')]
+        #[Assert\NotBlank(message: 'Price cannot be blank.', groups: ['create'])]
         #[Assert\Positive(message: 'Price must be a positive number.')]
-        public readonly float $price,
+        public readonly ?float $price,
 
-        #[Assert\NotBlank(message: 'Condition cannot be blank.')]
+        #[Assert\NotBlank(message: 'Condition cannot be blank.', groups: ['create'])]
         #[Assert\Choice(choices: ['new', 'used'], message: 'Condition must be either "new" or "used".')]
-        public readonly string $condition,
+        public readonly ?string $condition,
 
         #[Assert\Range(min: 0, max: 100, notInRangeMessage: 'Discount must be between 0% and 100%')]
         public readonly ?float $discount = null,
 
         #[Assert\Positive(message: 'Quantity must be a positive number.')]
-        public readonly int $quantity,
+        public readonly ?int $quantity,
 
         #[Assert\Positive(message: 'Sold quantity must be a positive number.')]
-        public readonly int $soldQuantity,
+        public readonly ?int $soldQuantity,
 
         #[Assert\Length(max: 65535, maxMessage: 'Description cannot exceed 65535 characters.')]
         public readonly ?string $description = null,
@@ -43,10 +42,11 @@ class CreateProductDto extends ValidatableDto
 
         #[Assert\Valid]
         /** @var UploadDataDto[] */
-        public readonly array $image,
+        public readonly array $images,
 
+        #[Assert\NotBlank(message: 'Category Id cannot be blank.', groups: ['create'])]
         #[Attribute\AccessCheck(entity: Category::class)]
-        public readonly int $category
+        public readonly ?int $categoryId
     ) {
     }
 
@@ -61,8 +61,8 @@ class CreateProductDto extends ValidatableDto
             soldQuantity: $request->get('soldQuantity'),
             description: $request->get('description'),
             rating: $request->get('rating'),
-            image: UploadDataArrayCaster::cast($request->request->all('image'), $request->files->all('image')),
-            category: $request->get('category')
+            images: UploadDataArrayCaster::cast($request->request->all('images'), $request->files->all('images')),
+            categoryId: $request->get('categoryId')
         );
     }
 }
