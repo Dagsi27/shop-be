@@ -6,11 +6,12 @@ use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
+use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class DtoResolver implements ValueResolverInterface
 {
-    public function __construct(private ValidatorInterface $validator) {}
+    public function __construct(private ValidatorInterface $validator, private SerializerInterface $serializer) {}
 
     public function resolve(Request $request, ArgumentMetadata $argument): iterable
     {
@@ -20,7 +21,12 @@ class DtoResolver implements ValueResolverInterface
             return [];
         }
 
-        /** @var class-string<ValidatableDto> $type */
-        yield $type::fromRequestAndValidate($request, $this->validator);
+        $type::injectServices($this->serializer, $this->validator);
+
+        if (str_starts_with($request->headers->get('Content-Type', ''), 'application/json')) {
+            yield $type::fromJsonAndValidate($request->getContent(), $type);
+        } else {
+            yield $type::fromRequestAndValidate($request);
+        }
     }
 }

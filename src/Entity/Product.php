@@ -7,6 +7,7 @@ use App\Entity\Traits\BelongsToUserTrait;
 use App\Entity\Traits\Timestamp;
 use App\Entity\Traits\ValidatableEntity;
 use App\Http\Resources\Product\CreateProductDto;
+use App\Http\Resources\ValidatableDto;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
@@ -89,25 +90,6 @@ class Product implements OwnedByUserInterface
     #[ORM\Column(nullable: true)]
     #[Groups(['product_default'])]
     private ?array $about = null;
-
-    public static function fromDto(CreateProductDto $dto, ?Category $category = null): self
-    {
-        $product = new self();
-        $product->name = $dto->name;
-        $product->price = $dto->price;
-        $product->condition = $dto->condition;
-        $product->discount = $dto->discount;
-        $product->quantity = $dto->quantity;
-        $product->soldQuantity = $dto->soldQuantity;
-        $product->description = $dto->description;
-        $product->rating = $dto->rating;
-
-        if ($category !== null) {
-            $product->category = $category;
-        }
-
-        return $product;
-    }
 
     public function getId(): ?int
     {

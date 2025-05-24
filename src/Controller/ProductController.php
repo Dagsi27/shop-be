@@ -1,21 +1,21 @@
 <?php
 namespace App\Controller;
 
+use App\Entity\Category;
 use App\Entity\Product;
-use App\Form\Product\ProductType;
-use App\Http\Resources\MapMultipartPayload;
 use App\Http\Resources\Product\CreateProductDto;
+use App\Http\Resources\Product\UpdateProductDto;
 use App\Repository\ProductRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 /**
  * @OA\Tag(name="Product", description="Operations related to products")
@@ -25,18 +25,6 @@ class ProductController extends AbstractFOSRestController
     public function __construct(
         protected readonly ImageHandlerService $imageHandler
     ) {}
-
-    public function __invoke(Request $request, ValidatorInterface $validator): void
-    {
-        $dto = new CreateProductDto(...$request->request->all());
-
-        $errors = $validator->validate($dto);
-        if (count($errors) > 0) {
-            dd($errors);
-        }
-
-        dd($dto);
-    }
 
     #[Route('/api/products', name: 'products_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request, SerializerInterface $serializer): Response
@@ -72,71 +60,69 @@ class ProductController extends AbstractFOSRestController
     public function create(
         CreateProductDto $request,
         EntityManagerInterface $entityManager,
-        ValidatorInterface $validator,
         SerializerInterface $serializer,
     ): Response {
-        dd($request);
-        $product = new Product();
-        $form = $this->createForm(ProductType::class, $product);
+        $entityManager->beginTransaction();
+        $category = $entityManager->getRepository(Category::class)->find($request->categoryId);
 
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && !$form->isValid()) {
-            return $this->handleView($this->view($form, Response::HTTP_BAD_REQUEST));
+        if (!$category) {
+            return $this->handleView($this->view(['error' => 'Invalid category ID'], Response::HTTP_BAD_REQUEST));
         }
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->beginTransaction();
+        $product = $serializer->denormalize($request, Product::class, null, [
+            'groups' => ['product_default'],
+        ]);
 
-            try {
-                $product->validate($validator);
+        try {
+            $entityManager->persist($product);
+            $entityManager->flush();
 
-                $imageFiles = $form->get('image')->getData();
-
-                $entityManager->persist($product);
-                $entityManager->flush();
-                if ($imageFiles) {
-                    $this->imageHandler->handleImages($imageFiles, $product);
-                }
-                $entityManager->commit();
-
-                return $this->handleView($this->view(
-                    $serializer->normalize($product, null, ['groups' => ['product_default']]),
-                    Response::HTTP_CREATED
-                ));
-            } catch (\Exception $e) {
-                $entityManager->rollback();
-                $this->imageHandler->unlinkImage($imageUrl ?? null);
-                return $this->handleView($this->view(
-                    ['error' => 'An error occurred while creating the product', 'details' => $e->getMessage()],
-                    Response::HTTP_INTERNAL_SERVER_ERROR
-                ));
+            if (!empty($request->images)) {
+                $this->imageHandler->handleImages($request->images, $product);
             }
-        }
 
-        return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
+            $entityManager->commit();
+
+            return $this->handleView($this->view(
+                $serializer->normalize($product, null, ['groups' => ['product_default']]),
+                Response::HTTP_CREATED
+            ));
+        } catch (\Throwable $e) {
+            $entityManager->rollback();
+            $this->imageHandler->unlinkImage(null);
+            return $this->handleView($this->view([
+                'error' => 'An error occurred while creating the product',
+                'details' => $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR));
+        }
     }
 
     #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
     public function update(
+        UpdateProductDto $request,
         Product $product,
-        Request $request,
         EntityManagerInterface $entityManager,
         SerializerInterface $serializer,
-        ValidatorInterface $validator
     ): Response {
-        $data = $request->getContent();
+        $category = $entityManager->getRepository(Category::class)->find($request->categoryId ?? $product->getCategory()->getId());
 
-        $serializer->deserialize($data, Product::class, 'json', ['object_to_populate' => $product]);
-
-        $errors = $validator->validate($product);
-        if (count($errors) > 0) {
-            return $this->handleView($this->view($errors, Response::HTTP_BAD_REQUEST));
+        if (!$category) {
+            return $this->handleView($this->view(['error' => 'Invalid category ID'], Response::HTTP_BAD_REQUEST));
         }
+
+        $serializer->denormalize($request, Product::class, null, [
+            'groups' => ['product_default'],
+            'object_to_populate' => $product,
+        ]);
+
+        $product->setCategory($category);
 
         $entityManager->flush();
 
-        return $this->handleView($this->view($product, Response::HTTP_OK));
+        return $this->handleView($this->view(
+            $serializer->normalize($product, null, ['groups' => ['product_default']]),
+            Response::HTTP_OK
+        ));
     }
 
     #[Route('/api/products/{id}', name: 'product_delete', methods: ['DELETE'])]

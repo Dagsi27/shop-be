@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Validator;
 
-use App\Attribute\AccessCheck;
 use App\Entity\Interfaces\OwnedByUserInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
