@@ -3,8 +3,8 @@ namespace App\Controller;
 
 use App\Entity\Category;
 use App\Entity\Product;
-use App\Http\Resources\Product\CreateProductDto;
-use App\Http\Resources\Product\UpdateProductDto;
+use App\Http\Resources\Dto\Product\CreateProductDto;
+use App\Http\Resources\Dto\Product\UpdateProductDto;
 use App\Repository\ProductRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,9 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\SerializerInterface;
-use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 /**
  * @OA\Tag(name="Product", description="Operations related to products")

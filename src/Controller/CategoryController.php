@@ -3,6 +3,9 @@
 namespace App\Controller;
 
 use App\Entity\Category;
+use App\Http\Resources\Dto\Category\AddProductsToCategoryDto;
+use App\Http\Resources\Dto\Category\CreateCategoryDto;
+use App\Http\Resources\Dto\Category\UpdateCategoryDto;
 use App\Repository\CategoryRepository;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,7 +16,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CategoryController extends AbstractFOSRestController
@@ -80,20 +82,13 @@ class CategoryController extends AbstractFOSRestController
 
     #[Route('/api/categories', name: 'category_create', methods: ['POST'])]
     public function create(
-        Request $request,
+        CreateCategoryDto $request,
         EntityManagerInterface $entityManager,
         SerializerInterface $serializer,
-        ValidatorInterface $validator
     ): Response {
-        $data = $request->getContent();
-
-        $category = $serializer->deserialize($data, Category::class, 'json');
-
-        $errors = $validator->validate($category);
-
-        if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, null), 400, [], true);
-        }
+        $category = $serializer->denormalize($request, Category::class, null, [
+            'groups' => ['category_default'],
+        ]);
 
         $entityManager->persist($category);
         $entityManager->flush();
@@ -106,25 +101,13 @@ class CategoryController extends AbstractFOSRestController
 
     #[Route('/api/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
     public function addProductsToCategory(
-        int $id,
-        Request $request,
-        CategoryRepository $categoryRepository,
+        Category $category,
+        AddProductsToCategoryDto $request,
         ProductRepository $productRepository,
         EntityManagerInterface $entityManager
     ): Response {
-        $category = $categoryRepository->find($id);
+        $productIds = $request->products;
 
-        if (!$category) {
-            throw new NotFoundHttpException('Category not found');
-        }
-
-        $data = json_decode($request->getContent(), true);
-
-        if (!isset($data['products']) || !is_array($data['products'])) {
-            return new JsonResponse(['error' => 'Invalid input. Expected an array of product IDs.'], 400);
-        }
-
-        $productIds = $data['products'];
         $products = $productRepository->findBy(['id' => $productIds]);
 
         if (count($products) !== count($productIds)) {
@@ -144,26 +127,16 @@ class CategoryController extends AbstractFOSRestController
 
     #[Route('/api/categories/{id}', name: 'category_update', methods: ['PUT'])]
     public function update(
-        int $id,
-        Request $request,
+        UpdateCategoryDto $request,
+        Category $category,
         EntityManagerInterface $entityManager,
         SerializerInterface $serializer,
-        ValidatorInterface $validator
     ): Response {
-        $category = $entityManager->getRepository(Category::class)->find($id);
 
-        if (!$category) {
-            throw new NotFoundHttpException('Category not found');
-        }
-
-        $data = $request->getContent();
-        $serializer->deserialize($data, Category::class, 'json', ['object_to_populate' => $category]);
-
-        $errors = $validator->validate($category);
-        if (count($errors) > 0) {
-            return new JsonResponse($serializer->serialize($errors, null), 400, [], true);
-        }
-
+        $serializer->denormalize($request, Category::class, null, [
+            'groups' => ['category_default'],
+            'object_to_populate' => $category,
+        ]);
         $entityManager->flush();
 
         return $this->handleView(View::create(

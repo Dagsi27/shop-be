@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Resources\Default\UploadData;
+namespace App\Http\Resources\Dto\Default\UploadData;
 
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;

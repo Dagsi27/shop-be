@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Http\Resources\Product;
+namespace App\Http\Resources\Dto\Product;
 
+use App\Attribute;
 use App\Entity\Category;
-use App\Http\Resources\Default\UploadData\UploadDataDto;
-use App\Http\Resources\Default\UploadData\UploadDataArrayCaster;
+use App\Http\Resources\Dto\Default\UploadData\UploadDataArrayCaster;
+use App\Http\Resources\Dto\Default\UploadData\UploadDataDto;
 use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
-use App\Attribute;
 
 class CreateProductDto extends ValidatableDto
 {

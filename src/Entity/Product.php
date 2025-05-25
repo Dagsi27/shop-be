@@ -6,8 +6,6 @@ use App\Entity\Interfaces\OwnedByUserInterface;
 use App\Entity\Traits\BelongsToUserTrait;
 use App\Entity\Traits\Timestamp;
 use App\Entity\Traits\ValidatableEntity;
-use App\Http\Resources\Product\CreateProductDto;
-use App\Http\Resources\ValidatableDto;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
