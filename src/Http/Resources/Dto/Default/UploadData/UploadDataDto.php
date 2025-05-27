@@ -4,7 +4,17 @@ namespace App\Http\Resources\Dto\Default\UploadData;
 
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraints as Assert;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'UploadDataDto',
+    required: ['originalName', 'file'],
+    properties: [
+        new OA\Property(property: 'originalName', type: 'string'),
+        new OA\Property(property: 'file', type: 'string', format: 'binary')
+    ],
+    type: 'object'
+)]
 readonly class UploadDataDto
 {
     public function __construct(

@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
+use OpenApi\Attributes as OA;
 
 /**
  * @OA\Tag(name="Product", description="Operations related to products")
@@ -54,6 +55,20 @@ class ProductController extends AbstractFOSRestController
         return $this->handleView($this->view($product, Response::HTTP_OK));
     }
 
+    #[OA\Post(
+        path: "/api/products",
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "multipart/form-data",
+                schema: new OA\Schema(ref: "#/components/schemas/CreateProductDto")
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: "Created"),
+            new OA\Response(response: 400, description: "Invalid input"),
+        ]
+    )]
     #[Route('/api/products', name: 'product_create', methods: ['POST'])]
     public function create(
         CreateProductDto $request,
@@ -95,6 +110,20 @@ class ProductController extends AbstractFOSRestController
         }
     }
 
+    #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
+    #[OA\Put(
+        path: '/api/products/{id}',
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(ref: '#/components/schemas/UpdateProductDto')
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'OK')
+        ]
+    )]
     #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
     public function update(
         UpdateProductDto $request,

@@ -8,6 +8,66 @@ use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
+#[OA\Schema(
+    schema: 'UpdateProductDto',
+    properties: [
+        new OA\Property(
+            property: 'name',
+            type: 'string',
+            maxLength: 255,
+            description: 'Product name'
+        ),
+        new OA\Property(
+            property: 'price',
+            type: 'number',
+            format: 'float',
+            description: 'Product price'
+        ),
+        new OA\Property(
+            property: 'condition',
+            type: 'string',
+            description: 'Product condition',
+            enum: ['new', 'used']
+        ),
+        new OA\Property(
+            property: 'discount',
+            type: 'number',
+            format: 'float',
+            minimum: 0,
+            maximum: 100,
+            description: 'Discount percentage'
+        ),
+        new OA\Property(
+            property: 'quantity',
+            type: 'integer',
+            description: 'Quantity available'
+        ),
+        new OA\Property(
+            property: 'soldQuantity',
+            type: 'integer',
+            description: 'Quantity sold'
+        ),
+        new OA\Property(
+            property: 'description',
+            type: 'string',
+            maxLength: 65535,
+            description: 'Product description'
+        ),
+        new OA\Property(
+            property: 'rating',
+            type: 'number',
+            format: 'float',
+            minimum: 0,
+            maximum: 5,
+            description: 'Product rating'
+        ),
+        new OA\Property(
+            property: 'categoryId',
+            type: 'integer',
+            description: 'Category identifier'
+        ),
+    ]
+)]
 class UpdateProductDto extends ValidatableDto
 {
     public function __construct(

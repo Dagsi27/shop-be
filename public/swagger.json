@@ -335,9 +335,22 @@
             },
             "post": {
                 "operationId": "post_product_create",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateProductDto"
+                            }
+                        }
+                    }
+                },
                 "responses": {
-                    "default": {
-                        "description": ""
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Invalid input"
                     }
                 }
             }
@@ -369,13 +382,23 @@
                         "in": "path",
                         "required": true,
                         "schema": {
-                            "type": "string"
+                            "type": "integer"
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProductDto"
+                            }
+                        }
+                    }
+                },
                 "responses": {
-                    "default": {
-                        "description": ""
+                    "200": {
+                        "description": "OK"
                     }
                 }
             },
@@ -502,6 +525,160 @@
                         "description": ""
                     }
                 }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "UploadDataDto": {
+                "required": [
+                    "originalName",
+                    "file"
+                ],
+                "properties": {
+                    "originalName": {
+                        "type": "string",
+                        "pattern": "[a-zA-Z0-9_-]+"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary"
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateProductDto": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "nullable": true
+                    },
+                    "price": {
+                        "type": "number",
+                        "format": "float",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "nullable": true
+                    },
+                    "condition": {
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "used"
+                        ],
+                        "nullable": true
+                    },
+                    "discount": {
+                        "type": "number",
+                        "format": "float",
+                        "maximum": 100,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "nullable": true
+                    },
+                    "soldQuantity": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "nullable": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 65535,
+                        "nullable": true
+                    },
+                    "rating": {
+                        "type": "number",
+                        "format": "float",
+                        "maximum": 5,
+                        "minimum": 0,
+                        "nullable": true
+                    },
+                    "categoryId": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "CreateProductDto": {
+                "required": [
+                    "name",
+                    "price",
+                    "condition",
+                    "categoryId"
+                ],
+                "properties": {
+                    "name": {
+                        "description": "Product name",
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "price": {
+                        "description": "Product price",
+                        "type": "number",
+                        "format": "float",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                    },
+                    "condition": {
+                        "description": "Product condition",
+                        "type": "string",
+                        "enum": [
+                            "new",
+                            "used"
+                        ]
+                    },
+                    "discount": {
+                        "description": "Discount percentage",
+                        "type": "number",
+                        "format": "float",
+                        "maximum": 100,
+                        "minimum": 0
+                    },
+                    "quantity": {
+                        "description": "Quantity available",
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                    },
+                    "soldQuantity": {
+                        "description": "Quantity sold",
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                    },
+                    "description": {
+                        "description": "Product description",
+                        "type": "string",
+                        "maxLength": 65535
+                    },
+                    "rating": {
+                        "description": "Product rating",
+                        "type": "number",
+                        "format": "float",
+                        "maximum": 5,
+                        "minimum": 0
+                    },
+                    "images": {
+                        "description": "Array of images",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/UploadDataDto"
+                        }
+                    },
+                    "categoryId": {
+                        "description": "Category identifier",
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
             }
         }
     }
