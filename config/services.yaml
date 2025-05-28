@@ -31,5 +31,5 @@ services:
         arguments:
             $projectDir: '%kernel.project_dir%/public'
 
-    App\Resolver\DtoResolver:
+    App\Http\Resources\DtoResolver:
         tags: [ controller.argument_value_resolver ]

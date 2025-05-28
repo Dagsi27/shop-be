@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Resolver;
+namespace App\Http\Resources;
 
-use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ValueResolverInterface;
 use Symfony\Component\HttpKernel\ControllerMetadata\ArgumentMetadata;
