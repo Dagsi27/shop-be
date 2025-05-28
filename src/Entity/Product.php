@@ -43,7 +43,7 @@ class Product implements OwnedByUserInterface
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['product_default'])]
+    #[Groups(['product_default', 'product_image_list'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]

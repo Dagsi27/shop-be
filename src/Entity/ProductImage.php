@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\ProductImageRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: ProductImageRepository::class)]
 class ProductImage
@@ -11,25 +12,32 @@ class ProductImage
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['product_image_list'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne(targetEntity: Product::class, inversedBy: 'images')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[Groups(['product_image_list'])]
     private ?Product $product = null;
 
     #[ORM\Column(length: 50, nullable: true)]
+    #[Groups(['product_image_list'])]
     private ?string $name = null;
 
     #[ORM\Column(length: 50)]
+    #[Groups(['product_image_list'])]
     private ?string $originalName = null;
 
     #[ORM\Column(length: 255)]
+    #[Groups(['product_image_list'])]
     private ?string $url = null;
 
     #[ORM\Column(length: 6, nullable: true)]
+    #[Groups(['product_image_list'])]
     private ?string $extension = null;
 
     #[ORM\Column]
+    #[Groups(['product_image_list'])]
     private ?int $displayOrder = null;
 
     public function getId(): ?int

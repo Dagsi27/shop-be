@@ -3,7 +3,8 @@ namespace App\Http\Controller;
 
 use App\Entity\Product;
 use App\Entity\ProductImage;
-use App\Form\Product\Image\ImageType;
+use App\Http\Resources\Dto\Default\UploadData\UploadDataDto;
+use App\Http\Resources\Dto\Product\Image\AddProductImageDto;
 use App\Repository\ProductImageRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -13,7 +14,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
+use OpenApi\Attributes as OA;
 
+/**
+ * @OA\Tag(name="ProductImage", description="Operations related to product images")
+ */
 class ProductImageController extends AbstractFOSRestController
 {
     public function __construct(
@@ -22,7 +27,7 @@ class ProductImageController extends AbstractFOSRestController
     ) {}
 
     #[Route('/api/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
-    public function getImages(int $productId, ProductImageRepository $productImageRepository, Request $request): Response
+    public function getImages(int $productId, ProductImageRepository $productImageRepository, Request $request, SerializerInterface $serializer): Response
     {
         $page = (int) $request->query->get('page', 1);
         $limit = (int) $request->query->get('limit', 10);
@@ -34,53 +39,76 @@ class ProductImageController extends AbstractFOSRestController
         if (!$product) {
             return $this->handleView(View::create(['error' => 'Product not found'], Response::HTTP_NOT_FOUND));
         }
+        $data = $serializer->normalize($images['data'], null, ['groups' => ['product_image_list']]);
 
-        return $this->handleView(View::create($images, Response::HTTP_OK));
+        return $this->handleView($this->view([
+            'data' => $data,
+            'totalCount' => $images['totalCount'],
+            'page' => $page,
+            'limit' => $limit
+        ], Response::HTTP_OK));
     }
 
-    #[Route('/api/products/{productId}/images', name: 'add_image', methods: ['POST'])]
+
+    #[OA\Post(
+        path: "/api/products/{productId}/images",
+        summary: "Add an image to a product",
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "multipart/form-data",
+                schema: new OA\Schema(ref: "#/components/schemas/AddProductImageDto")
+            )
+        ),
+        parameters: [
+            new OA\Parameter(
+                name: "productId",
+                in: "path",
+                required: true,
+                schema: new OA\Schema(type: "integer")
+            )
+        ],
+        responses: [
+            new OA\Response(response: 201, description: "Image added successfully"),
+            new OA\Response(response: 400, description: "Invalid input"),
+            new OA\Response(response: 500, description: "Internal server error"),
+        ]
+    )]
+    #[Route('/api/products/{productId}/images', name: 'product_add_images', methods: ['POST'])]
     public function create(
         int $productId,
-        Request $request,
+        AddProductImageDto $request,
         EntityManagerInterface $entityManager,
-        SerializerInterface $serializer,
+        SerializerInterface $serializer
     ): Response {
         $product = $entityManager->getRepository(Product::class)->find($productId);
-        $form = $this->createForm(ImageType::class, $product);
 
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && !$form->isValid()) {
-            return $this->handleView($this->view($form, Response::HTTP_BAD_REQUEST));
+        if (!$product) {
+            return $this->json(['error' => 'Product not found'], Response::HTTP_BAD_REQUEST);
         }
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->beginTransaction();
+        $entityManager->beginTransaction();
 
-            try {
-                $imageFiles = $form->get('image')->getData();
+        try {
+            $productImages = $this->imageHandler->handleImages($request->images, $product);
 
+            $entityManager->commit();
 
-                $productImages = $this->imageHandler->handleImages($imageFiles, $product);
+            return $this->handleView($this->view(
+                $serializer->normalize($productImages),
+                Response::HTTP_CREATED
+            ));
+        } catch (\Throwable $e) {
+            $entityManager->rollback();
+            $this->imageHandler->unlinkImage(null);
 
-                $entityManager->commit();
-
-                return $this->handleView($this->view(
-                    $serializer->normalize($productImages),
-                    Response::HTTP_CREATED
-                ));
-            } catch (\Exception $e) {
-                $entityManager->rollback();
-                $this->imageHandler->unlinkImage($imageUrl ?? null);
-                return $this->handleView($this->view(
-                    ['error' => 'An error occurred while adding image', 'details' => $e->getMessage()],
-                    Response::HTTP_INTERNAL_SERVER_ERROR
-                ));
-            }
+            return $this->json([
+                'error' => 'An error occurred while adding the images',
+                'details' => $e->getMessage(),
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        return $this->handleView($this->view(['errors' => 'Invalid form submission'], Response::HTTP_BAD_REQUEST));
     }
+
 
     #[Route('/api/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
     public function deleteImage(int $productId, int $imageId, EntityManagerInterface $entityManager): Response

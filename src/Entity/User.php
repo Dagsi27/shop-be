@@ -35,7 +35,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      * @var string The hashed password
      */
     #[ORM\Column]
-    #[Groups(['user_default'])]
     #[Assert\NotBlank(message: "Password should not be blank.")]
     #[Assert\Length(min: 8, minMessage: "Password must be at least {{ limit }} characters long.")]
     #[Assert\Regex(
