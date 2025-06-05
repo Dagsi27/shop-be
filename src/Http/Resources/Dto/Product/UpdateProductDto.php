@@ -7,6 +7,7 @@ use App\Entity\Category;
 use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
+use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'UpdateProductDto',

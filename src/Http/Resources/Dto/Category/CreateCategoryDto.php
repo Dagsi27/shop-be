@@ -5,7 +5,20 @@ namespace App\Http\Resources\Dto\Category;
 use App\Http\Resources\ValidatableDto;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'CreateCategoryDto',
+    required: ['name'],
+    properties: [
+        new OA\Property(
+            property: 'name',
+            type: 'string',
+            maxLength: 255,
+            description: 'Name of the category'
+        ),
+    ]
+)]
 class CreateCategoryDto extends ValidatableDto
 {
     public function __construct(

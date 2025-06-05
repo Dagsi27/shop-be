@@ -3,6 +3,7 @@
 namespace App\Http\Controller;
 
 use App\Entity\Category;
+use App\Entity\Product;
 use App\Http\Resources\Dto\Category\AddProductsToCategoryDto;
 use App\Http\Resources\Dto\Category\CreateCategoryDto;
 use App\Http\Resources\Dto\Category\UpdateCategoryDto;
@@ -11,15 +12,41 @@ use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use FOS\RestBundle\View\View;
+use Nelmio\ApiDocBundle\Annotation\Model;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Serializer\SerializerInterface;
+use OpenApi\Attributes as OA;
 
 class CategoryController extends AbstractFOSRestController
 {
+    #[OA\Get(
+        path: '/api/categories',
+        summary: 'Get list of categories',
+        tags: ['Category'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of categories',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: 'data',
+                            type: 'array',
+                            items: new OA\Items(ref: new Model(type: Category::class, groups: ['category_default']))
+                        ),
+                        new OA\Property(property: 'totalCount', type: 'integer'),
+                        new OA\Property(property: 'page', type: 'integer'),
+                        new OA\Property(property: 'limit', type: 'integer'),
+                    ],
+                    type: 'object'
+                )
+            )
+        ]
+    )]
     #[Route('/api/categories', name: 'categories_list', methods: ['GET'])]
     public function list(CategoryRepository $categoryRepository, Request $request, SerializerInterface $serializer): Response
     {
@@ -38,6 +65,28 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
+    #[OA\Get(
+        path: '/api/categories/{id}',
+        summary: 'Get category details',
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Category details',
+                content: new OA\JsonContent(ref: new Model(type: Category::class, groups: ['category_default']))
+            ),
+            new OA\Response(response: 404, description: 'Category not found'),
+        ]
+    )]
     #[Route('/api/categories/{id}', name: 'category_show', methods: ['GET'])]
     public function show(int $id, CategoryRepository $categoryRepository, SerializerInterface $serializer): Response
     {
@@ -52,6 +101,54 @@ class CategoryController extends AbstractFOSRestController
         return $this->handleView(View::create($data, Response::HTTP_OK));
     }
 
+    #[OA\Get(
+        path: '/api/categories/{id}/products',
+        summary: 'Get products by category',
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'page',
+                description: 'Page number',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'integer', default: 1)
+            ),
+            new OA\Parameter(
+                name: 'limit',
+                description: 'Number of items per page',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'integer', default: 10)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of products in category',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: 'data',
+                            type: 'array',
+                            items: new OA\Items(ref: new Model(type: Product::class, groups: ['product_default']))
+                        ),
+                        new OA\Property(property: 'totalCount', type: 'integer'),
+                        new OA\Property(property: 'page', type: 'integer'),
+                        new OA\Property(property: 'limit', type: 'integer'),
+                    ],
+                    type: 'object'
+                )
+            ),
+            new OA\Response(response: 404, description: 'Category not found'),
+        ]
+    )]
     #[Route('/api/categories/{id}/products', name: 'category_products', methods: ['GET'])]
     public function getProductsByCategory(
         int $id,
@@ -80,6 +177,27 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
+    #[OA\Post(
+        path: '/api/categories',
+        summary: 'Create a new category',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(ref: new Model(type: CreateCategoryDto::class))
+            )
+        ),
+        tags: ['Category'],
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Category created',
+                content: new OA\JsonContent(ref: new Model(type: Category::class, groups: ['category_default']))
+            ),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 500, description: 'Internal server error'),
+        ]
+    )]
     #[Route('/api/categories', name: 'category_create', methods: ['POST'])]
     public function create(
         CreateCategoryDto $request,
@@ -99,6 +217,31 @@ class CategoryController extends AbstractFOSRestController
         );
     }
 
+    #[OA\Post(
+        path: '/api/categories/{id}/add-products',
+        summary: 'Add products to a category',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(ref: new Model(type: AddProductsToCategoryDto::class))
+            )
+        ),
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Products added to category'),
+            new OA\Response(response: 404, description: 'Category or products not found'),
+        ]
+    )]
     #[Route('/api/categories/{id}/add-products', name: 'category_add_products', methods: ['POST'])]
     public function addProductsToCategory(
         Category $category,
@@ -125,6 +268,37 @@ class CategoryController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
+    #[OA\Put(
+        path: '/api/categories/{id}',
+        summary: 'Update an existing category',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(ref: new Model(type: UpdateCategoryDto::class))
+            )
+        ),
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Category updated',
+                content: new OA\JsonContent(ref: new Model(type: Category::class, groups: ['category_default']))
+            ),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 404, description: 'Category not found'),
+            new OA\Response(response: 500, description: 'Internal server error'),
+        ]
+    )]
     #[Route('/api/categories/{id}', name: 'category_update', methods: ['PUT'])]
     public function update(
         UpdateCategoryDto $request,
@@ -145,6 +319,24 @@ class CategoryController extends AbstractFOSRestController
         ));
     }
 
+    #[OA\Delete(
+        path: '/api/categories/{id}',
+        summary: 'Delete a category',
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(response: 204, description: 'Category deleted'),
+            new OA\Response(response: 404, description: 'Category not found'),
+        ]
+    )]
     #[Route('/api/categories/{id}', name: 'category_delete', methods: ['DELETE'])]
     public function delete(int $id, EntityManagerInterface $entityManager): Response
     {
@@ -161,6 +353,30 @@ class CategoryController extends AbstractFOSRestController
         return $this->handleView(View::create(null, Response::HTTP_NO_CONTENT));
     }
 
+    #[OA\Post(
+        path: '/api/categories/{id}/restore',
+        summary: 'Restore a deleted category',
+        tags: ['Category'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'Category ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 204,
+                description: 'Category restored successfully'
+            ),
+            new OA\Response(
+                response: 404,
+                description: 'Category not found'
+            ),
+        ]
+    )]
     #[Route('/api/categories/{id}/restore', name: 'category_restore', methods: ['POST'])]
     public function restore(int $id, EntityManagerInterface $entityManager): Response
     {

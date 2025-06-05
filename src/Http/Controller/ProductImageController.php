@@ -5,6 +5,7 @@ use App\Entity\Product;
 use App\Entity\ProductImage;
 use App\Http\Resources\Dto\Default\UploadData\UploadDataDto;
 use App\Http\Resources\Dto\Product\Image\AddProductImageDto;
+use App\Http\Resources\Dto\Product\Image\SwapOrderDto;
 use App\Repository\ProductImageRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -149,10 +150,35 @@ class ProductImageController extends AbstractFOSRestController
         }
     }
 
+    #[OA\Post(
+        path: '/api/products/{productId}/images/swap-order',
+        summary: 'Swap order of two images for a product',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(ref: '#/components/schemas/SwapOrderDto')
+            )
+        ),
+        parameters: [
+            new OA\Parameter(
+                name: 'productId',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            )
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Image order swapped successfully'),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 404, description: 'Product or image not found'),
+            new OA\Response(response: 500, description: 'Internal server error')
+        ]
+    )]
     #[Route('/api/products/{productId}/images/swap-order', name: 'swap_image_order', methods: ['POST'])]
     public function swapOrder(
         int $productId,
-        Request $request,
+        SwapOrderDto $request,
         EntityManagerInterface $entityManager,
     ): Response {
         $product = $entityManager->getRepository(Product::class)->find($productId);
@@ -161,14 +187,8 @@ class ProductImageController extends AbstractFOSRestController
             return $this->handleView($this->view(['error' => 'Product not found'], Response::HTTP_NOT_FOUND));
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!isset($data['firstImage']) || !isset($data['secondImage'])) {
-            return $this->handleView($this->view(['error' => 'Missing image IDs'], Response::HTTP_BAD_REQUEST));
-        }
-
-        $image1 = $entityManager->getRepository(ProductImage::class)->find($data['firstImage']);
-        $image2 = $entityManager->getRepository(ProductImage::class)->find($data['secondImage']);
+        $image1 = $entityManager->getRepository(ProductImage::class)->find($request->firstImageId);
+        $image2 = $entityManager->getRepository(ProductImage::class)->find($request->secondImageId);
 
         if (!$image1 || !$image2) {
             return $this->handleView($this->view(['error' => 'One or both images not found'], Response::HTTP_NOT_FOUND));
