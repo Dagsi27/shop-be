@@ -9,6 +9,7 @@ use App\Repository\ProductRepository;
 use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
+use Nelmio\ApiDocBundle\Annotation\Model;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,35 @@ class ProductController extends AbstractFOSRestController
         protected readonly ImageHandlerService $imageHandler
     ) {}
 
+    #[OA\Get(
+        path: "/api/products",
+        summary: "Get list of products",
+        tags: ["Product"],
+        parameters: [
+            new OA\Parameter(name: "page", in: "query", required: false, schema: new OA\Schema(type: "integer"), description: "Page number"),
+            new OA\Parameter(name: "limit", description: "Number of items per page", in: "query", required: false,
+                schema: new OA\Schema(type: "integer"))
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "List of products with pagination",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: "data",
+                            type: "array",
+                            items: new OA\Items(ref: new Model(type: Product::class, groups: ['product_default']))
+                        ),
+                        new OA\Property(property: "totalCount", type: "integer"),
+                        new OA\Property(property: "page", type: "integer"),
+                        new OA\Property(property: "limit", type: "integer"),
+                    ],
+                    type: "object"
+                )
+            )
+        ]
+    )]
     #[Route('/api/products', name: 'products_list', methods: ['GET'])]
     public function list(ProductRepository $productRepository, Request $request, SerializerInterface $serializer): Response
     {
@@ -43,6 +73,44 @@ class ProductController extends AbstractFOSRestController
         ], Response::HTTP_OK));
     }
 
+    #[OA\Get(
+        path: "/api/products/{id}",
+        summary: "Get a single product by ID",
+        tags: ["Product"],
+        parameters: [
+            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"), description: "Product ID")
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Product details",
+                content: new OA\JsonContent(ref: new Model(type: Product::class, groups: ['product_default']))
+            ),
+            new OA\Response(response: 404, description: "Product not found")
+        ]
+    )]
+
+    #[OA\Post(
+        path: "/api/products",
+        summary: "Create a new product",
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(ref: new Model(type: CreateProductDto::class))
+            )
+        ),
+        tags: ["Product"],
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: "Product created successfully",
+                content: new OA\JsonContent(ref: new Model(type: Product::class, groups: ['product_default']))
+            ),
+            new OA\Response(response: 400, description: "Invalid input"),
+            new OA\Response(response: 500, description: "Internal server error")
+        ]
+    )]
     #[Route('/api/products/{id}', name: 'product_show', methods: ['GET'])]
     public function show(int $id, ProductRepository $productRepository): Response
     {
@@ -57,16 +125,23 @@ class ProductController extends AbstractFOSRestController
 
     #[OA\Post(
         path: "/api/products",
+        summary: "Create a new product",
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
-                mediaType: "multipart/form-data",
-                schema: new OA\Schema(ref: "#/components/schemas/CreateProductDto")
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(ref: new Model(type: CreateProductDto::class))
             )
         ),
+        tags: ["Product"],
         responses: [
-            new OA\Response(response: 201, description: "Created"),
+            new OA\Response(
+                response: 201,
+                description: "Product created successfully",
+                content: new OA\JsonContent(ref: new Model(type: Product::class, groups: ['product_default']))
+            ),
             new OA\Response(response: 400, description: "Invalid input"),
+            new OA\Response(response: 500, description: "Internal server error")
         ]
     )]
     #[Route('/api/products', name: 'product_create', methods: ['POST'])]
@@ -110,18 +185,28 @@ class ProductController extends AbstractFOSRestController
         }
     }
 
-    #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
     #[OA\Put(
-        path: '/api/products/{id}',
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
-        ],
+        path: "/api/products/{id}",
+        summary: "Update an existing product",
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(ref: '#/components/schemas/UpdateProductDto')
+            content: new OA\MediaType(
+                mediaType: 'application/x-www-form-urlencoded',
+                schema: new OA\Schema(ref: new Model(type: UpdateProductDto::class))
+            )
         ),
+        tags: ["Product"],
+        parameters: [
+            new OA\Parameter(name: "id", in: "path", required: true, schema: new OA\Schema(type: "integer"), description: "Product ID")
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'OK')
+            new OA\Response(
+                response: 200,
+                description: "Product updated successfully",
+                content: new OA\JsonContent(ref: new Model(type: Product::class, groups: ['product_default']))
+            ),
+            new OA\Response(response: 400, description: "Invalid input"),
+            new OA\Response(response: 404, description: "Product not found")
         ]
     )]
     #[Route('/api/products/{id}', name: 'product_update', methods: ['PUT'])]
@@ -152,6 +237,20 @@ class ProductController extends AbstractFOSRestController
         ));
     }
 
+    #[OA\Delete(
+        path: "/api/products/{id}",
+        summary: "Soft delete a product",
+        tags: ["Product"],
+        parameters: [
+            new OA\Parameter(name: "id", description: "Product ID", in: "path", required: true,
+                schema: new OA\Schema(type: "integer"))
+        ],
+        responses: [
+            new OA\Response(response: 204, description: "Product deleted successfully"),
+            new OA\Response(response: 404, description: "Product not found"),
+            new OA\Response(response: 500, description: "Internal server error")
+        ]
+    )]
     #[Route('/api/products/{id}', name: 'product_delete', methods: ['DELETE'])]
     public function delete(int $id, EntityManagerInterface $entityManager): Response
     {
@@ -179,6 +278,19 @@ class ProductController extends AbstractFOSRestController
         }
     }
 
+    #[OA\Post(
+        path: "/api/products/{id}/restore",
+        summary: "Restore a soft-deleted product",
+        tags: ["Product"],
+        parameters: [
+            new OA\Parameter(name: "id", description: "Product ID", in: "path", required: true,
+                schema: new OA\Schema(type: "integer"))
+        ],
+        responses: [
+            new OA\Response(response: 204, description: "Product restored successfully"),
+            new OA\Response(response: 404, description: "Product not found")
+        ]
+    )]
     #[Route('/api/products/{id}/restore', name: 'product_restore', methods: ['POST'])]
     public function restore(int $id, EntityManagerInterface $entityManager): Response
     {

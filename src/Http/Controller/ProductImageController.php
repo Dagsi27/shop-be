@@ -11,6 +11,7 @@ use App\Service\ImageHandlerService;
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\Controller\AbstractFOSRestController;
 use FOS\RestBundle\View\View;
+use Nelmio\ApiDocBundle\Annotation\Model;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
@@ -27,6 +28,54 @@ class ProductImageController extends AbstractFOSRestController
         private readonly ImageHandlerService $imageHandler
     ) {}
 
+    #[OA\Get(
+        path: '/api/products/{productId}/images',
+        summary: 'Get list of images for a product',
+        tags: ['ProductImage'],
+        parameters: [
+            new OA\Parameter(
+                name: 'productId',
+                description: 'Product ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'page',
+                description: 'Page number',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'integer', default: 1)
+            ),
+            new OA\Parameter(
+                name: 'limit',
+                description: 'Number of items per page',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'integer', default: 10)
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'List of product images',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(
+                            property: 'data',
+                            type: 'array',
+                            items: new OA\Items(ref: new Model(type: ProductImage::class, groups: ['product_image_list']))
+                        ),
+                        new OA\Property(property: 'totalCount', type: 'integer'),
+                        new OA\Property(property: 'page', type: 'integer'),
+                        new OA\Property(property: 'limit', type: 'integer'),
+                    ],
+                    type: 'object'
+                )
+            ),
+            new OA\Response(response: 404, description: 'Product not found'),
+        ]
+    )]
     #[Route('/api/products/{productId}/images', name: 'get_product_images', methods: ['GET'])]
     public function getImages(int $productId, ProductImageRepository $productImageRepository, Request $request, SerializerInterface $serializer): Response
     {
@@ -52,27 +101,32 @@ class ProductImageController extends AbstractFOSRestController
 
 
     #[OA\Post(
-        path: "/api/products/{productId}/images",
-        summary: "Add an image to a product",
+        path: '/api/products/{productId}/images',
+        summary: 'Add an image to a product',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
-                mediaType: "multipart/form-data",
-                schema: new OA\Schema(ref: "#/components/schemas/AddProductImageDto")
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(ref: new Model(type: AddProductImageDto::class))
             )
         ),
         parameters: [
             new OA\Parameter(
-                name: "productId",
-                in: "path",
+                name: 'productId',
+                description: 'Product ID',
+                in: 'path',
                 required: true,
-                schema: new OA\Schema(type: "integer")
-            )
+                schema: new OA\Schema(type: 'integer')
+            ),
         ],
         responses: [
-            new OA\Response(response: 201, description: "Image added successfully"),
-            new OA\Response(response: 400, description: "Invalid input"),
-            new OA\Response(response: 500, description: "Internal server error"),
+            new OA\Response(
+                response: 201,
+                description: 'Image added successfully',
+                content: new OA\JsonContent(ref: new Model(type: ProductImage::class, groups: ['product_image_list']))
+            ),
+            new OA\Response(response: 400, description: 'Invalid input'),
+            new OA\Response(response: 500, description: 'Internal server error'),
         ]
     )]
     #[Route('/api/products/{productId}/images', name: 'product_add_images', methods: ['POST'])]
@@ -110,7 +164,32 @@ class ProductImageController extends AbstractFOSRestController
         }
     }
 
-
+    #[OA\Delete(
+        path: '/api/products/{productId}/images/{imageId}',
+        summary: 'Delete an image from a product',
+        tags: ['ProductImage'],
+        parameters: [
+            new OA\Parameter(
+                name: 'productId',
+                description: 'Product ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+            new OA\Parameter(
+                name: 'imageId',
+                description: 'Image ID',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Image deleted successfully'),
+            new OA\Response(response: 404, description: 'Product or image not found'),
+            new OA\Response(response: 500, description: 'Internal server error'),
+        ]
+    )]
     #[Route('/api/products/{productId}/images/{imageId}', name: 'delete_product_image', methods: ['DELETE'])]
     public function deleteImage(int $productId, int $imageId, EntityManagerInterface $entityManager): Response
     {
@@ -157,22 +236,23 @@ class ProductImageController extends AbstractFOSRestController
             required: true,
             content: new OA\MediaType(
                 mediaType: 'application/x-www-form-urlencoded',
-                schema: new OA\Schema(ref: '#/components/schemas/SwapOrderDto')
+                schema: new OA\Schema(ref: new Model(type: SwapOrderDto::class))
             )
         ),
         parameters: [
             new OA\Parameter(
                 name: 'productId',
+                description: 'Product ID',
                 in: 'path',
                 required: true,
                 schema: new OA\Schema(type: 'integer')
-            )
+            ),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Image order swapped successfully'),
             new OA\Response(response: 400, description: 'Invalid input'),
             new OA\Response(response: 404, description: 'Product or image not found'),
-            new OA\Response(response: 500, description: 'Internal server error')
+            new OA\Response(response: 500, description: 'Internal server error'),
         ]
     )]
     #[Route('/api/products/{productId}/images/swap-order', name: 'swap_image_order', methods: ['POST'])]
