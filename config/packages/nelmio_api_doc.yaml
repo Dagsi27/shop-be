@@ -19,3 +19,7 @@ nelmio_api_doc:
             - { type: App\Http\Resources\Dto\Category\UpdateCategoryDto, alias: UpdateCategoryDto }
             # Uploads
             - { type: App\Http\Resources\Dto\Default\UploadData\UploadDataDto, alias: UploadDataDto }
+    areas:
+        default:
+            path_patterns:
+                - '^/api'

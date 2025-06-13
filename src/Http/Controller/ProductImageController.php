@@ -103,6 +103,7 @@ class ProductImageController extends AbstractFOSRestController
     #[OA\Post(
         path: '/api/products/{productId}/images',
         summary: 'Add an image to a product',
+        tags: ['ProductImage'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(
@@ -232,6 +233,7 @@ class ProductImageController extends AbstractFOSRestController
     #[OA\Post(
         path: '/api/products/{productId}/images/swap-order',
         summary: 'Swap order of two images for a product',
+        tags: ['ProductImage'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\MediaType(

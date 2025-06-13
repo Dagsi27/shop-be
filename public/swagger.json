@@ -6,160 +6,6 @@
         "version": "1.0.0"
     },
     "paths": {
-        "/_error/{code}": {
-            "get": {
-                "operationId": "get__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "put": {
-                "operationId": "put__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "post": {
-                "operationId": "post__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "delete__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "options": {
-                "operationId": "options__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "head": {
-                "operationId": "head__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "patch": {
-                "operationId": "patch__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            },
-            "trace": {
-                "operationId": "trace__preview_error",
-                "parameters": [
-                    {
-                        "name": "code",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "pattern": "\\d+"
-                        }
-                    }
-                ],
-                "responses": {
-                    "default": {
-                        "description": ""
-                    }
-                }
-            }
-        },
         "/api/login": {
             "post": {
                 "tags": [
@@ -629,6 +475,212 @@
                 }
             }
         },
+        "/api/offers": {
+            "get": {
+                "tags": [
+                    "Offer"
+                ],
+                "summary": "Get list of offers",
+                "operationId": "get_offers_list",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Number of items per page",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of offers with pagination",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Offer"
+                                            }
+                                        },
+                                        "totalCount": {
+                                            "type": "integer"
+                                        },
+                                        "page": {
+                                            "type": "integer"
+                                        },
+                                        "limit": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Offer"
+                ],
+                "summary": "Create a new offer",
+                "operationId": "post_offer_create",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateOfferDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Offer created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Offer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/api/offers/{id}": {
+            "get": {
+                "tags": [
+                    "Offer"
+                ],
+                "summary": "Get offer details by ID",
+                "operationId": "get_offer_show",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Offer ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Offer details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Offer"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Offer not found"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Offer"
+                ],
+                "summary": "Update an existing offer",
+                "operationId": "put_offer_update",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID of the offer to update",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOfferDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Offer updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Offer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid input"
+                    },
+                    "404": {
+                        "description": "Offer not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Offer"
+                ],
+                "summary": "Delete an offer",
+                "operationId": "delete_offer_delete",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID of the offer to delete",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Offer deleted successfully"
+                    },
+                    "404": {
+                        "description": "Offer not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/api/products": {
             "get": {
                 "tags": [
@@ -932,6 +984,9 @@
                 }
             },
             "post": {
+                "tags": [
+                    "ProductImage"
+                ],
                 "summary": "Add an image to a product",
                 "operationId": "post_product_add_images",
                 "parameters": [
@@ -1017,6 +1072,9 @@
         },
         "/api/products/{productId}/images/swap-order": {
             "post": {
+                "tags": [
+                    "ProductImage"
+                ],
                 "summary": "Swap order of two images for a product",
                 "operationId": "post_swap_image_order",
                 "parameters": [
@@ -1095,6 +1153,7 @@
                     "name": {
                         "description": "Name of the category",
                         "type": "string",
+                        "default": null,
                         "maxLength": 255
                     }
                 },
@@ -1137,18 +1196,21 @@
                     "name": {
                         "description": "Product name",
                         "type": "string",
+                        "default": null,
                         "maxLength": 255
                     },
                     "price": {
                         "description": "Product price",
                         "type": "number",
                         "format": "float",
+                        "default": null,
                         "minimum": 0,
                         "exclusiveMinimum": true
                     },
                     "condition": {
                         "description": "Product condition",
                         "type": "string",
+                        "default": null,
                         "enum": [
                             "new",
                             "used"
@@ -1158,36 +1220,42 @@
                         "description": "Discount percentage",
                         "type": "number",
                         "format": "float",
+                        "default": null,
                         "maximum": 100,
                         "minimum": 0
                     },
                     "quantity": {
                         "description": "Quantity available",
                         "type": "integer",
+                        "default": null,
                         "minimum": 0,
                         "exclusiveMinimum": true
                     },
                     "soldQuantity": {
                         "description": "Quantity sold",
                         "type": "integer",
+                        "default": null,
                         "minimum": 0,
                         "exclusiveMinimum": true
                     },
                     "description": {
                         "description": "Product description",
                         "type": "string",
+                        "default": null,
                         "maxLength": 65535
                     },
                     "rating": {
                         "description": "Product rating",
                         "type": "number",
                         "format": "float",
+                        "default": null,
                         "maximum": 5,
                         "minimum": 0
                     },
                     "categoryId": {
                         "description": "Category identifier",
-                        "type": "integer"
+                        "type": "integer",
+                        "default": null
                     }
                 },
                 "type": "object"
@@ -1317,6 +1385,14 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "user": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User2"
+                            }
+                        ]
                     }
                 },
                 "type": "object"
@@ -1385,6 +1461,14 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "user": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User3"
+                            }
+                        ]
                     }
                 },
                 "type": "object"
@@ -1407,6 +1491,141 @@
                 },
                 "type": "object"
             },
+            "Offer": {
+                "required": [
+                    "id",
+                    "product"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "product": {
+                        "$ref": "#/components/schemas/Product2"
+                    },
+                    "buyer": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User4"
+                            }
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "default": "active"
+                    },
+                    "location": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "soldAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "user": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User4"
+                            }
+                        ]
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "CreateOfferDto": {
+                "required": [
+                    "productId",
+                    "status",
+                    "userId"
+                ],
+                "properties": {
+                    "productId": {
+                        "description": "ID of the related product",
+                        "type": "integer"
+                    },
+                    "userId": {
+                        "description": "ID of the user who made the offer",
+                        "type": "integer"
+                    },
+                    "buyerId": {
+                        "description": "ID of the buyer (optional)",
+                        "type": "integer",
+                        "default": null,
+                        "nullable": true
+                    },
+                    "status": {
+                        "description": "Status of the offer",
+                        "type": "string",
+                        "default": "active",
+                        "maxLength": 20
+                    },
+                    "location": {
+                        "description": "Location of the offer",
+                        "type": "string",
+                        "default": null,
+                        "maxLength": 100,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "UpdateOfferDto": {
+                "properties": {
+                    "productId": {
+                        "description": "ID of the related product",
+                        "type": "integer",
+                        "default": null,
+                        "nullable": true
+                    },
+                    "userId": {
+                        "description": "ID of the user who made the offer",
+                        "type": "integer",
+                        "default": null,
+                        "nullable": true
+                    },
+                    "buyerId": {
+                        "description": "ID of the buyer (optional)",
+                        "type": "integer",
+                        "default": null,
+                        "nullable": true
+                    },
+                    "status": {
+                        "description": "Status of the offer",
+                        "type": "string",
+                        "default": null,
+                        "maxLength": 20,
+                        "nullable": true
+                    },
+                    "location": {
+                        "description": "Location of the offer",
+                        "type": "string",
+                        "default": null,
+                        "maxLength": 100,
+                        "nullable": true
+                    },
+                    "soldAt": {
+                        "description": "Date when the offer was sold",
+                        "type": "string",
+                        "format": "date-time",
+                        "default": null,
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "ProductImage": {
                 "required": [
                     "id",
@@ -1420,7 +1639,7 @@
                         "type": "integer"
                     },
                     "product": {
-                        "$ref": "#/components/schemas/Product2"
+                        "$ref": "#/components/schemas/Product3"
                     },
                     "name": {
                         "type": "string",
@@ -1438,6 +1657,21 @@
                     },
                     "displayOrder": {
                         "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "User2": {
+                "properties": {
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 },
                 "type": "object"
@@ -1464,11 +1698,72 @@
                         "type": "string",
                         "format": "date-time",
                         "nullable": true
+                    },
+                    "user": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User3"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "User3": {
+                "properties": {
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 },
                 "type": "object"
             },
             "Product2": {
+                "properties": {
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "user": {
+                        "nullable": true,
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/User4"
+                            }
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "User4": {
+                "properties": {
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Product3": {
                 "required": [
                     "id"
                 ],
@@ -1489,6 +1784,10 @@
         {
             "name": "Category",
             "description": "Category"
+        },
+        {
+            "name": "Offer",
+            "description": "Offer"
         },
         {
             "name": "Product",

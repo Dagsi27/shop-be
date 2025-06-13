@@ -13,8 +13,8 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(
             property: 'products',
-            type: 'array',
             description: 'Array of product IDs to be added to category',
+            type: 'array',
             items: new OA\Items(type: 'integer', format: 'int64', minimum: 1)
         )
     ]

@@ -7,7 +7,7 @@ use Symfony\Component\Serializer\Annotation\Groups;
 
 trait Timestamp
 {
-    public const DEFAULT_GROUPS = ['product_default', 'category_default', 'user_default'];
+    public const DEFAULT_GROUPS = ['product_default', 'category_default', 'user_default', 'offer_default'];
 
     #[ORM\Column(nullable: true)]
     #[Groups(self::DEFAULT_GROUPS)]

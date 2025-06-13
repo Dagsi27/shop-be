@@ -89,28 +89,6 @@ class ProductController extends AbstractFOSRestController
             new OA\Response(response: 404, description: "Product not found")
         ]
     )]
-
-    #[OA\Post(
-        path: "/api/products",
-        summary: "Create a new product",
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\MediaType(
-                mediaType: 'application/x-www-form-urlencoded',
-                schema: new OA\Schema(ref: new Model(type: CreateProductDto::class))
-            )
-        ),
-        tags: ["Product"],
-        responses: [
-            new OA\Response(
-                response: 201,
-                description: "Product created successfully",
-                content: new OA\JsonContent(ref: new Model(type: Product::class, groups: ['product_default']))
-            ),
-            new OA\Response(response: 400, description: "Invalid input"),
-            new OA\Response(response: 500, description: "Internal server error")
-        ]
-    )]
     #[Route('/api/products/{id}', name: 'product_show', methods: ['GET'])]
     public function show(int $id, ProductRepository $productRepository): Response
     {

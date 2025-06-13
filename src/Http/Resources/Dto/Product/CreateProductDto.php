@@ -81,6 +81,10 @@ use OpenApi\Attributes as OA;
 class CreateProductDto extends ValidatableDto
 {
     public function __construct(
+        #[Assert\NotBlank(message: 'Category Id cannot be blank.', groups: ['create'])]
+        #[Attribute\AccessCheck(entity: Category::class)]
+        public readonly ?int $categoryId,
+
         #[Assert\NotBlank(message: 'Name cannot be blank.', groups: ['create'])]
         #[Assert\Length(max: 255, maxMessage: 'Name cannot exceed 255 characters.')]
         public readonly ?string $name,
@@ -110,17 +114,13 @@ class CreateProductDto extends ValidatableDto
 
         #[Assert\Valid]
         /** @var UploadDataDto[] */
-        public readonly array $images,
-
-        #[Assert\NotBlank(message: 'Category Id cannot be blank.', groups: ['create'])]
-        #[Attribute\AccessCheck(entity: Category::class)]
-        public readonly ?int $categoryId
-    ) {
-    }
+        public readonly array $images
+    ) {}
 
     public static function fromRequest(Request $request): static
     {
         return new self(
+            categoryId: $request->get('categoryId'),
             name: $request->get('name'),
             price: $request->get('price'),
             condition: $request->get('condition'),
@@ -129,8 +129,7 @@ class CreateProductDto extends ValidatableDto
             soldQuantity: $request->get('soldQuantity'),
             description: $request->get('description'),
             rating: $request->get('rating'),
-            images: UploadDataArrayCaster::cast($request->request->all('images'), $request->files->all('images')),
-            categoryId: $request->get('categoryId')
+            images: UploadDataArrayCaster::cast($request->request->all('images'), $request->files->all('images'))
         );
     }
 }

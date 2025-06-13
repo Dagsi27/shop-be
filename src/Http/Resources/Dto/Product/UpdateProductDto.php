@@ -73,22 +73,22 @@ class UpdateProductDto extends ValidatableDto
 {
     public function __construct(
         #[Assert\Length(max: 255, maxMessage: 'Name cannot exceed 255 characters.')]
-        public readonly ?string $name,
+        public readonly ?string $name = null,
 
         #[Assert\Positive(message: 'Price must be a positive number.')]
-        public readonly ?float $price,
+        public readonly ?float $price = null,
 
         #[Assert\Choice(choices: ['new', 'used'], message: 'Condition must be either "new" or "used".')]
-        public readonly ?string $condition,
+        public readonly ?string $condition = null,
 
         #[Assert\Range(min: 0, max: 100, notInRangeMessage: 'Discount must be between 0% and 100%')]
         public readonly ?float $discount = null,
 
         #[Assert\Positive(message: 'Quantity must be a positive number.')]
-        public readonly ?int $quantity,
+        public readonly ?int $quantity = null,
 
         #[Assert\Positive(message: 'Sold quantity must be a positive number.')]
-        public readonly ?int $soldQuantity,
+        public readonly ?int $soldQuantity = null,
 
         #[Assert\Length(max: 65535, maxMessage: 'Description cannot exceed 65535 characters.')]
         public readonly ?string $description = null,
@@ -97,9 +97,9 @@ class UpdateProductDto extends ValidatableDto
         public readonly ?float $rating = null,
 
         #[Attribute\AccessCheck(entity: Category::class)]
-        public readonly ?int $categoryId
-    ) {
-    }
+        public readonly ?int $categoryId = null
+    ) {}
+
 
     public static function fromRequest(Request $request): static
     {

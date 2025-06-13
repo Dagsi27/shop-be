@@ -14,26 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-/**
- * @OA\Schema(
- *     schema="Product",
- *     type="object",
- *     properties={
- *         @OA\Property(property="id", type="integer", example=1),
- *         @OA\Property(property="name", type="string", example="Sample Product"),
- *         @OA\Property(property="price", type="number", format="float", example=99.99),
- *         @OA\Property(property="discount", type="integer", example=10),
- *         @OA\Property(property="quantity", type="integer", example=100),
- *         @OA\Property(property="soldQuantity", type="integer", example=10),
- *         @OA\Property(property="description", type="string", example="This is a sample product description."),
- *         @OA\Property(property="condition", type="string", enum={"new", "used"}, example="new"),
- *         @OA\Property(property="rating", type="number", format="float", example=4.5),
- *         @OA\Property(property="category", type="string", example="Electronics"),
- *         @OA\Property(property="about", type="array", @OA\Items(type="string"), example={"Feature 1", "Feature 2"}),
- *         @OA\Property(property="image", type="array", @OA\Items(type="string", format="binary"), example={"image1.jpg", "image2.jpg"})
- *     }
- * )
- */
+
 class Product implements OwnedByUserInterface
 {
     use Timestamp;

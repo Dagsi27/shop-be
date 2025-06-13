@@ -13,9 +13,9 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(
             property: 'name',
+            description: 'Name of the category',
             type: 'string',
-            maxLength: 255,
-            description: 'Name of the category'
+            maxLength: 255
         ),
     ]
 )]
@@ -24,7 +24,7 @@ class CreateCategoryDto extends ValidatableDto
     public function __construct(
         #[Assert\NotBlank(message: 'Name cannot be blank.', groups: ['create'])]
         #[Assert\Length(max: 255, maxMessage: 'Name cannot exceed 255 characters.')]
-        public readonly ?string $name
+        public readonly ?string $name = null
     ) {
     }
 
